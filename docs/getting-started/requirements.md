@@ -1,0 +1,83 @@
+# System Requirements & Dependencies
+
+This document provides the exhaustive runtime, hardware, and environment specifications required to build, run, and integrate the `fakex` package (`v0.2.1`).
+
+---
+
+## 🐍 Python Runtime Specifications
+
+Fakex is engineered and strictly typed for modern Python environments. It utilizes Pydantic v2 type annotations and PEP 604 union operators (`Path | str`).
+
+| Runtime | Support Status | Notes |
+| :--- | :--- | :--- |
+| **Python 3.12** | **Tier 1 (Recommended)** | Primary development and CI baseline. Fastest execution. |
+| **Python 3.11** | **Tier 1 (Fully Supported)** | Verified across Linux, macOS, and Windows CI matrices. |
+| **Python 3.10** | **Tier 1 (Fully Supported)** | Minimum supported Python version (`requires-python = ">=3.10"`). |
+| **Python <= 3.9**| **Unsupported** | Unsupported due to missing Pydantic v2 modern union syntax and standard library features. |
+
+---
+
+## 💻 Operating System Support
+
+| Platform | Support Tier | Test Verification |
+| :--- | :--- | :--- |
+| **Linux (x86_64 / aarch64)** | Tier 1 (Production) | Ubuntu 22.04 LTS / 24.04 LTS via GitHub Actions. |
+| **Microsoft Windows (x64)** | Tier 1 (Production) | Windows 10 / 11 and Windows Server via GitHub Actions. |
+| **Apple macOS (Apple Silicon / Intel)** | Tier 1 (Production) | macOS 13 (Ventura) and macOS 14 (Sonoma) via GitHub Actions. |
+
+> [!NOTE]
+> The Fakex CLI and core generation engine run headlessly in all environments (including Docker containers and CI runners). The optional desktop application (`fakex gui` or `python tests/gui_app.py`) requires standard Tkinter bindings (`python3-tk` on Debian/Ubuntu).
+
+---
+
+## 📦 Runtime Dependencies Matrix
+
+All dependencies are defined in `pyproject.toml` and are automatically resolved during installation:
+
+| Dependency | Minimum Version | Exact Purpose in Fakex |
+| :--- | :--- | :--- |
+| **`pydantic`** | `>=2.0.0` | Core schema validation, serialization, and type-safety (`Persona`, `Address`, `Contact`, `ProfessionalBio`). |
+| **`faker`** | `>=19.0.0` | Base locale provider primitives and fallback synthetic data generation. |
+| **`httpx`** | `>=0.24.0` | High-performance asynchronous and synchronous HTTP client for fetching HD profile portraits. |
+| **`typer`** | `>=0.9.0` | Modern, type-safe command-line interface engine powering the `fakex` CLI. |
+| **`rich`** | `>=13.0.0` | Terminal rendering engine for interactive progress bars, tables, spinners, and formatted output. |
+| **`pillow`** | `>=10.0.0` | Image processing engine for antialiased circular avatar masking (`crop_to_circle`, `--crop-circle`). |
+
+---
+
+## 🔧 Optional Dependency Groups (Extras)
+
+Fakex defines optional extras for specialized development and testing workflows:
+
+### 1. `dev` (Testing & Linting)
+Includes developer tools for local development, test execution, and static code quality auditing:
+* `pytest>=7.0.0`: Primary unit and edge-case testing framework.
+* `pytest-asyncio>=0.21.0`: Async fixture support for testing `AsyncFakex`.
+* `ruff>=0.1.0`: High-speed linter and code quality enforcer.
+
+Install via:
+```bash
+pip install -e ".[dev]"
+```
+
+### 2. `mimesis` (Alternative Engine Integration)
+* `mimesis>=11.1.0`: Optional high-speed mock data provider integration.
+
+Install via:
+```bash
+pip install "fakex[mimesis]"
+```
+
+---
+
+## ⚙️ Hardware & Network Prerequisites
+
+* **Memory (RAM):** 
+  - Standard generation (`photo_source="none"`): < 50 MB RAM.
+  - Concurrent photo batching (1,000 photos with HTTPX): ~200 MB RAM.
+* **Disk Space:**
+  - Package installation footprint: ~15 MB.
+  - Photo downloads: ~100 KB – 150 KB per cached image (JPEG/PNG/WebP).
+* **Network Access:**
+  - Required ONLY when `photo_source` is set to `"real"`, `"ai"`, `"pravatar"`, or `"dice"`.
+  - Offline-first: When `photo_source="none"`, Fakex runs 100% offline with zero outbound network calls in under 5 milliseconds.

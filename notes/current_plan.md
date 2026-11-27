@@ -1,0 +1,189 @@
+# Current Implementation Plan & Roadmap (`notes/current_plan.md`)
+
+This document tracks active engineering objectives, priority tasks, and the development roadmap.
+
+---
+
+## 🎯 Active Milestone: Stage 6 — v0.2.1 Production Release, Documentation Alignment & Package Distribution
+
+- **Target Release:** `v0.2.1` Official Production Release
+- **Guiding Policy:** Scope-locked, zero regressions, 100% test pass rate, empirical verification.
+- **Baseline Freeze:** 48 / 48 Tests Passing (100% Green ✅)
+
+### 📋 Stage 6 Action Checklist:
+- [x] **Phase 1: Release Version Bump & Changelog Formalization (COMPLETED ✅)**
+  - [x] Bump version to `0.2.1` in `pyproject.toml` and `src/fakex/__init__.py`.
+  - [x] Update PyPI badge in `README.md` to `v0.2.1`.
+  - [x] Author formal `[0.2.1] - 2026-11-18` section in `CHANGELOG.md` documenting all 12 hardened capabilities.
+- [x] **Phase 2: Developer Documentation Suite Alignment (`docs/`) (COMPLETED ✅)**
+  - [x] Update `docs/api/classes.md` and `docs/api/functions.md` with `AsyncFakex.generate_persona()`, `crop_circle`, and single persona exporter polymorphism.
+  - [x] Update `docs/getting-started/quickstart.md` and `docs/guides/advanced-usage.md`.
+  - [x] Update `docs/api/modules.md` with `LocaleRegistry.unregister_provider()`.
+  - [x] Update all references to `v0.2.1` across the entire documentation suite (`index.md`, `installation.md`, `release-process.md`, `requirements.md`, `dependencies.md`, etc.).
+- [x] **Phase 3: Clean Distribution Build & Full Multi-Suite Verification (COMPLETED ✅)**
+  - [x] Clean previous wheel/sdist artifacts from `dist/`.
+  - [x] Run `python -m build` to generate `fakex-0.2.1-py3-none-any.whl` and `fakex-0.2.1.tar.gz`.
+  - [x] Verify package integrity and run full automated regression tests (48/48 passed, 0 ruff errors).
+
+---
+
+## 🏆 Completed Milestone: Stage 5 — Production Hardening & 12 Defect Remediations (100% Complete & Production Hardened 🏆)
+
+- **Target Release:** `v0.2.1` Production Release
+- **Guiding Policy:** Scope-locked, zero regressions, 100% test pass rate, empirical verification.
+- **Governing Audit:** [`notes/forensic_production_codebase_audit.md`](forensic_production_codebase_audit.md)
+- **Baseline Freeze:** [`notes/baseline_freeze.md`](baseline_freeze.md) (39/39 Tests Passing)
+- **Hardening Plan:** [`notes/production_hardening_plan.md`](production_hardening_plan.md)
+- **Implementation Roadmap:** [`notes/phased_implementation_roadmap.md`](phased_implementation_roadmap.md)
+- **Phase Tracker:** [`notes/phase_execution_tracker.md`](phase_execution_tracker.md)
+- **Error Handling Matrix:** [`notes/error_handling_matrix.md`](error_handling_matrix.md)
+- **Working Status:** [`notes/feature_working_status.md`](feature_working_status.md)
+
+### 📋 Stage 5 Action Checklist:
+- [x] **Phase 1: Core Engine, Locales & Exporter Hardening (COMPLETED ✅)**
+  - [x] Auto-wrap single `Persona` instances in all 3 exporters (`DEF-02`).
+  - [x] Pass `self.rng` to `BaseLocaleProvider` and eliminate global `random` usage in custom providers (`DEF-03`).
+  - [x] Map authentic country names to generic locales instead of random world countries (`DEF-04`).
+  - [x] Add `LocaleRegistry.unregister_provider` and clean up `"test_LOC"` in tests (`DEF-11`).
+- [x] **Phase 2: Desktop GUI Studio Recovery & Interactivity (COMPLETED ✅)**
+  - [x] Implement `_update_persona_ui` on `FakexStudioApp` to restore batch table row click and double-click (`DEF-01`).
+  - [x] Add circular avatar checkbutton to Tab 1 and Tab 2 (`DEF-06`).
+  - [x] Show warning dialog on quick exports if `self.current_persona` is None (`DEF-07`).
+  - [x] Provide incremental progress bar updates during async batch photo downloads (`DEF-09`).
+  - [x] Auto-swap and normalize inverted age ranges in Tab 2 Batch Seeding (`DEF-10`).
+- [x] **Phase 3: Async Engine Symmetry, CLI Ergonomics & Packaging (COMPLETED ✅)**
+  - [x] Add `async def generate_persona()` to `AsyncFakex` (`DEF-05`).
+  - [x] Pass `crop_circle` directly into engine generators in CLI and remove redundant loop (`DEF-08`).
+  - [x] Remove dead `mimesis` optional dependency in `pyproject.toml` (`DEF-12`).
+  - [x] Author comprehensive regression tests covering all 12 defects (expanded suite to 48 passing tests).
+
+---
+
+## 🏆 Completed Milestone: Stage 4 — Production Hardening & 18 Defect Remediations (100% Complete & Production Hardened 🏆)
+
+- **Target Release:** `v0.2.1` / Production Readiness
+- **Guiding Policy:** Scope-locked, zero regressions, 100% test pass rate, empirical verification.
+- **Governing Audit:** [`notes/forensic_codebase_audit_report.md`](forensic_codebase_audit_report.md)
+- **Baseline Freeze:** [`notes/baseline_freeze.md`](baseline_freeze.md) (28/28 Tests Passing)
+- **Hardening Plan:** [`notes/production_hardening_plan.md`](production_hardening_plan.md)
+- **Implementation Roadmap:** [`notes/phased_implementation_roadmap.md`](phased_implementation_roadmap.md)
+- **Phase Tracker:** [`notes/phase_execution_tracker.md`](phase_execution_tracker.md)
+- **Error Handling Matrix:** [`notes/error_handling_matrix.md`](error_handling_matrix.md)
+- **Working Status:** [`notes/feature_working_status.md`](feature_working_status.md)
+
+### 📋 Stage 4 Action Checklist:
+- [x] **Phase 1: Core Engine, Exporter & Data Loss Hardening (COMPLETED ✅)**
+  - [x] Quote SQLite table identifiers and sanitize index names in `sqlite_exporter.py` (`BUG-01`).
+  - [x] Add `summary` field to CSV headers/rows and SQLite schema/insert tuple (`BUG-02`).
+  - [x] Replace global `random.seed()` with instance-bound `random.Random(seed)` in `engine.py` & `async_engine.py` (`BUG-03`).
+  - [x] Add `PRAVATAR = "pravatar"` to `PhotoProviderEnum` in `models.py` (`BUG-04`).
+  - [x] Add AVIF magic byte detection to `is_valid_image()` in `fetcher.py` (`BUG-05`).
+- [x] **Phase 2: Core SDK Extensibility, Cropping & Localization (COMPLETED ✅)**
+  - [x] Add `crop_circle: bool = False` parameter to `Fakex` and `AsyncFakex` generation methods (`BUG-11`).
+  - [x] Re-export `crop_to_circle` in root package `__init__.py` and include in `__all__` (`BUG-12`).
+  - [x] Implement `LocaleRegistry.list_supported()` and `register_provider()` methods (`BUG-14`).
+  - [x] Implement authentic Bangladeshi tech companies in `BangladeshLocaleProvider.generate_bio()` (`BUG-18`).
+- [x] **Phase 3: Desktop GUI Studio Production Refinement & Interactivity (COMPLETED ✅)**
+  - [x] Synchronize initial startup photo combobox with offline persona state (`BUG-06`).
+  - [x] Add Gender Filter and Age Range spinboxes to Batch Seeding tab (`BUG-07`).
+  - [x] Bind row selection and double-click events in the batch treeview (`BUG-08`).
+  - [x] Dynamically update Raw JSON tab on batch completion and row selection (`BUG-09`).
+  - [x] Harmonize photo provider dropdown between Tab 1 and Tab 2 (`BUG-10`).
+  - [x] Add direct SQLite export button in GUI Tab 1 and Tab 2 (`BUG-13`).
+  - [x] Cross-platform folder and photo opening on Linux/macOS (`BUG-17`).
+- [x] **Phase 4: CLI Ergonomics & Comprehensive Test Suite Expansion (COMPLETED ✅)**
+  - [x] Add `-h` alias and top-level `--version` callback in `app.py` (`BUG-15`).
+  - [x] Update CLI `--output` help text to reflect `.db` and `.sqlite` paths (`BUG-16`).
+  - [x] Author regression test suite covering all 18 bugs in `tests/` (39/39 passing).
+
+---
+
+## 🏆 Completed Milestone: Stage 3 — Universal Developer Documentation Engine (100% Complete ✅)
+
+- **Target Deliverable:** Complete, production-grade, project-adaptive Developer Documentation Suite inside `docs/`.
+- **Guiding Policy:** Zero hallucination, 100% verified executable code examples, exhaustive public API coverage, exact parameter types and return signatures.
+- **Architectural Scope:** Developer documentation (NOT end-user application documentation).
+
+### 📋 Stage 3 Action Checklist:
+- [x] **Phase 1: Pre-Audit & Architecture Planning**
+  - [x] Complete forensic audit of `src/fakex` codebase (modules, exports, models, functions, CLI, GUI, tests).
+  - [x] Establish directory structure inside `docs/` matching the requested hierarchy.
+- [x] **Phase 2: Getting Started & Developer Guides Suite**
+  - [x] Author `docs/getting-started/` (`index.md`, `installation.md`, `requirements.md`, `quickstart.md`).
+  - [x] Author `docs/guides/` (`index.md`, `basic-usage.md`, `advanced-usage.md`, `configuration.md`, `integration.md`).
+- [x] **Phase 3: Exhaustive Public API Reference**
+  - [x] Author `docs/api/` (`index.md`, `modules.md`, `classes.md`, `functions.md`, `types.md`, `exceptions.md`).
+- [x] **Phase 4: Architecture & Internal Systems Mapping**
+  - [x] Author `docs/architecture/` (`overview.md`, `codebase-structure.md`, `execution-flow.md`, `internal-systems.md`).
+- [x] **Phase 5: Technical Reference, Development & Help Suites**
+  - [x] Author `docs/reference/` (`index.md`, `configuration.md`, `dependencies.md`, `compatibility.md`, `glossary.md`).
+  - [x] Author `docs/development/` (`local-setup.md`, `testing.md`, `debugging.md`, `contributing.md`, `release-process.md`).
+  - [x] Author `docs/help/` (`troubleshooting.md`, `faq.md`).
+- [x] **Phase 6: Documentation Portal, Manifest & Final QA**
+  - [x] Update `docs/index.md` as the unified Developer Documentation Portal.
+  - [x] Compile comprehensive `docs/MANIFEST.md` indexing all documentation artifacts.
+  - [x] Update `project/changelog_and_phases.md` and `notes/dev_log.md`.
+  - [x] Verify test suite and code quality (`pytest tests/ -v`, `ruff check src/ tests/`).
+
+---
+
+## 🏆 Completed Milestone: Stage 2 — Production Polish & Feature Expansion (100% Complete ✅)
+
+- **Target Release:** `v0.2.0`
+- **Guiding Policy:** Scope-locked, zero regressions, 100% test pass rate.
+
+### 📋 Stage 2 Action Checklist:
+- [x] **Phase 1: Linter & Code Cleanliness Polish**
+  - [x] Remove unused import `typing.List` in `src/fakex/exporters/json_exporter.py`.
+  - [x] Remove unused import `sys` and unused variable `e` in `src/fakex/gui.py`.
+  - [x] Remove unused import `faker.Faker` in `src/fakex/locales/bd.py`.
+  - [x] Remove unused import `typing.Optional` in `src/fakex/photos/fetcher.py`.
+  - [x] Clean up imports in `tests/gui_app.py`.
+  - [x] Remove `--exit-zero` from `.github/workflows/ci.yml`.
+- [x] **Phase 2: Documentation & Plan Synchronization**
+  - [x] Update all notes checklists and synchronize `notes/MANIFEST.md`.
+- [x] **Phase 3: India Deep Regional Localization (`hi_IN`)**
+  - [x] Author `src/fakex/locales/in_locale.py` (`IndiaLocaleProvider`).
+  - [x] Add authentic Indian mobile prefixes (`+91 98`, `+91 70`, etc.) and 20+ states/cities/PINs.
+  - [x] Register in `LocaleRegistry` and add unit tests (`tests/test_locales.py`).
+- [x] **Phase 4: United Kingdom Deep Localization (`en_GB`)**
+  - [x] Author `src/fakex/locales/gb.py` (`UKLocaleProvider`).
+  - [x] Add authentic UK mobile format (`+44 7xxx`) and valid postal codes.
+  - [x] Register in `LocaleRegistry` and add unit tests (`tests/test_locales.py`).
+- [x] **Phase 5: Pillow Circular Avatar Auto-Cropping Utility**
+  - [x] Author `src/fakex/photos/cropper.py` with Pillow circular alpha-masking.
+  - [x] Add `--crop-circle` flag to CLI `fakex generate`.
+  - [x] Add unit test assertions (`tests/test_photos.py`).
+- [x] **Phase 6: Direct SQLite Database Exporter**
+  - [x] Author `src/fakex/exporters/sqlite_exporter.py` (`export_sqlite`).
+  - [x] Support `.db` and `.sqlite` paths in CLI `-o / --output`.
+  - [x] Add unit tests for SQLite table creation and record count (`tests/test_exporters.py`).
+- [x] **Phase 7: Final PyPI Packaging & Multi-OS CI Verification**
+  - [x] Bump version to `0.2.0` in `pyproject.toml` and `src/fakex/__init__.py`.
+  - [x] Fixed TOML structure in `pyproject.toml` (separated `dependencies` from `[project.urls]`) and added `pillow>=10.0.0`.
+  - [x] Created `src/fakex/__main__.py` entry point for direct package CLI execution (`python -m fakex`).
+  - [x] Updated `CHANGELOG.md` with `[0.2.0]` release notes.
+  - [x] Verified clean wheel and sdist build: `python -m build` -> generated `fakex-0.2.0-py3-none-any.whl` and `fakex-0.2.0.tar.gz`.
+  - [x] Verified full test suite: 28/28 tests passing (`pytest tests/ -v`).
+
+---
+
+## 🏆 Completed Milestone: Stage 1 — Core Hardening & Quality System (100% Complete ✅)
+
+- **Completed Hardening Phases:**
+  - [x] **Phase 1: Core Engine & Data Hardening** (`CRIT-01`, `CRIT-03`, `HIGH-03`, `MED-03`)
+  - [x] **Phase 2: Photo Pipeline & Concurrency Hardening** (`MED-01`, `MED-02`, `MED-04`, `HIGH-02`)
+  - [x] **Phase 3: Desktop GUI Studio Resilience** (`CRIT-02`, `HIGH-01`, `LOW-01`)
+  - [x] **Phase 4: CLI Input Sanitization & Boundary Guards** (negative counts, directory output guard, age normalization)
+  - [x] **Phase 5: Exhaustive Edge-Case Test Suite Expansion** (10 new edge-case tests, 15/15 passing)
+  - [x] **Phase 6: GitHub Actions Automated CI Workflow** (`.github/workflows/ci.yml`, 3 OSes x 3 Python versions)
+
+---
+
+## 🏛️ Completed Milestone: Community Health & GitHub SEO Optimization (100% Complete ✅)
+- [x] Project-level agent operating instructions in `AGENTS.md`.
+- [x] Three-tier documentation architecture: `notes/`, `project/`, `docs/`.
+- [x] Interactive user guide in `docs/gui-user-guide.md`.
+- [x] Company author entity (`Vib Tools`) in `pyproject.toml`.
+- [x] Open-source community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `CHANGELOG.md`, and `.github/` templates.
+- [x] Complete forensic codebase audit and baseline freeze documents.

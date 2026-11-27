@@ -1,0 +1,53 @@
+# Testing & Quality Assurance Guide
+
+This guide details the automated test suite, testing conventions, and verification procedures for Fakex.
+
+---
+
+## 🧪 Test Suite Organization
+
+All tests are located in the `tests/` directory and use `pytest` with `pytest-asyncio`:
+
+| Test Module | Test Focus & Capabilities |
+| :--- | :--- |
+| **`tests/test_engine.py`** | Synchronous generation, batching, async execution, candidate URL generation. |
+| **`tests/test_models.py`** | Pydantic v2 validation, schema constraints, serialization. |
+| **`tests/test_locales.py`** | Specialized providers (`bn_BD`, `hi_IN`, `en_GB`), gender filters, authentic formats. |
+| **`tests/test_photos.py`** | Circular avatar cropping (`crop_to_circle`), custom output paths, error conditions. |
+| **`tests/test_exporters.py`** | JSON, CSV, and SQLite exporters, append vs replace table strategies, CLI integration. |
+| **`tests/test_edge_cases.py`** | 10 critical edge cases (`CRIT-01` to `MED-04`), boundary sanitization, network fallbacks. |
+
+---
+
+## 🏃 Running Tests
+
+### 1. Run the Entire Test Suite
+```bash
+pytest tests/ -v
+```
+*Current Baseline: 28/28 tests passing in ~2 seconds.*
+
+### 2. Run a Targeted Test Module
+```bash
+# Run only exporter tests
+pytest tests/test_exporters.py -v
+
+# Run only locale provider tests
+pytest tests/test_locales.py -v
+```
+
+### 3. Run a Specific Test Case
+```bash
+pytest tests/test_edge_cases.py -k test_crit_01_bengali_script_email_fallback -v
+```
+
+---
+
+## 🛡️ Edge-Case Testing Philosophy
+
+Fakex maintains a strict zero-regression policy for edge cases:
+
+* **Inverted Age Ranges:** Testing that `(65, 18)` is automatically normalized without `ValueError`.
+* **Script Transliteration:** Testing that non-ASCII names produce valid ASCII email addresses.
+* **Corrupt Magic Bytes:** Testing that HTML error payloads are rejected as invalid images.
+* **Directory Bounds:** Testing that CLI output errors when pointed at an existing folder.

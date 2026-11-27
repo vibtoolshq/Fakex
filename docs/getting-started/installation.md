@@ -1,0 +1,159 @@
+# Installation Guide
+
+This guide covers all supported methods for installing, upgrading, and verifying the `fakex` package in your development environment, testing pipelines, and CI/CD runners.
+
+---
+
+## 📦 Standard Installation via PyPI
+
+The simplest way to install Fakex is directly from the Python Package Index ([PyPI](https://pypi.org/project/fakex/)):
+
+```bash
+pip install --upgrade fakex
+```
+
+### Installing with Specific Package Managers
+
+#### Using `uv` (Fastest Python Package Manager)
+```bash
+# Add to an active project
+uv add fakex
+
+# Or install into the current virtual environment
+uv pip install fakex
+```
+
+#### Using `poetry`
+```bash
+poetry add fakex
+```
+
+#### Using `pipenv`
+```bash
+pipenv install fakex
+```
+
+---
+
+## 🛠️ Standalone Global CLI Installation (`pipx`)
+
+If you want to use the `fakex` command-line utility globally on your machine without polluting your project virtual environments, install it via [`pipx`](https://pypa.github.io/pipx/):
+
+```bash
+pipx install fakex
+```
+
+After installation, the `fakex` binary will be available directly on your system `PATH`:
+
+```bash
+fakex --help
+```
+
+To upgrade later:
+```bash
+pipx upgrade fakex
+```
+
+---
+
+## 🚀 Instant Zero-Install Execution (`uvx`)
+
+You can execute the Fakex CLI immediately without installing anything into your global Python environment:
+
+```bash
+uvx fakex generate --count 10 --locale bn_BD --output bengali_users.json
+```
+
+---
+
+## 🧑‍💻 Installing for Local Development (Editable Mode)
+
+If you plan to contribute to Fakex, build custom locale providers, or test bleeding-edge changes:
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/vibtoolshq/fakex.git
+   cd fakex
+   ```
+
+2. **Create and activate a virtual environment:**
+   ```bash
+   # On Linux/macOS
+   python3 -m venv .venv
+   source .venv/bin/activate
+
+   # On Windows (PowerShell)
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+3. **Install in editable mode with development dependencies:**
+   ```bash
+   pip install -e ".[dev]"
+   ```
+
+4. **Verify the test suite passes:**
+   ```bash
+   pytest tests/ -v
+   ruff check src/ tests/
+   ```
+
+---
+
+## 🏗️ Building & Installing from Source Wheel
+
+To package and install Fakex as a standalone wheel:
+
+```bash
+# Install build tool
+pip install build
+
+# Build sdist and wheel
+python -m build
+
+# Install the built wheel
+pip install dist/fakex-0.2.1-py3-none-any.whl
+```
+
+---
+
+## 🔍 Verification of Successful Installation
+
+Verify that Fakex is correctly installed and accessible:
+
+### 1. Verify via Python Interpreter
+```bash
+python -c "import fakex; print(fakex.__version__, fakex.__all__)"
+```
+*Expected Output:*
+```text
+0.2.1 ['Fakex', 'AsyncFakex', 'Persona', 'Address', 'Contact', 'ProfessionalBio', 'PhotoDetails', 'GenderEnum', 'PhotoProviderEnum', 'export_csv', 'export_json', 'export_sqlite', '__version__']
+```
+
+### 2. Verify via CLI Command
+```bash
+fakex version
+```
+*Expected Output:*
+```text
+Fakex version 0.2.1 🎭⚡
+```
+
+### 3. Verify Offline Generation
+```bash
+fakex generate --count 1 --no-preview
+```
+
+---
+
+## 🗑️ Uninstallation
+
+To completely remove Fakex and its dependencies:
+
+```bash
+pip uninstall fakex
+```
+Or if installed via `pipx`:
+```bash
+pipx uninstall fakex
+```
