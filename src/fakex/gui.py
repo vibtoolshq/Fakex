@@ -10,6 +10,7 @@ import time
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
+from queue import Empty, SimpleQueue
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 from typing import ClassVar
@@ -103,6 +104,10 @@ class FakexStudioApp(tk.Tk):
         self.current_persona: Persona | None = None
         self.batch_personas: list[Persona] = []
         self.photo_image_tk = None
+        self._ui_queue = SimpleQueue()
+        self._closing = threading.Event()
+        self._initial_after = None
+        self._queue_after = None
         self.photo_dir = Path("./downloads/photos").resolve()
         self.photo_dir.mkdir(parents=True, exist_ok=True)
 
@@ -116,7 +121,42 @@ class FakexStudioApp(tk.Tk):
         self.bind("<Control-g>", lambda e: self.on_generate_single())
 
         # Instant initial load (Offline mode in 0.002s - ZERO UI freeze on launch)
-        self.after(50, lambda: self.on_generate_single(initial_fast=True))
+        self._initial_after = self.after(50, self._initial_generate)
+        self._queue_after = self.after(25, self._drain_ui_queue)
+
+    def _initial_generate(self):
+        self._initial_after = None
+        if not self._closing.is_set():
+            self.on_generate_single(initial_fast=True)
+
+    def _drain_ui_queue(self):
+        """Dispatch background results on the owner thread."""
+        self._queue_after = None
+        if self._closing.is_set():
+            return
+        try:
+            for _ in range(100):
+                try:
+                    method, args = self._ui_queue.get_nowait()
+                except Empty:
+                    break
+                getattr(self, method)(*args)
+                if self._closing.is_set():
+                    return
+        finally:
+            if not self._closing.is_set():
+                self._queue_after = self.after(25, self._drain_ui_queue)
+
+    def destroy(self):
+        """Cancel scheduled callbacks before destroying native widgets."""
+        if self._closing.is_set():
+            return
+        self._closing.set()
+        for callback in (self._initial_after, self._queue_after):
+            if callback is not None:
+                self.after_cancel(callback)
+        self._initial_after = self._queue_after = None
+        super().destroy()
 
     def _setup_theme(self):
         style = ttk.Style(self)
@@ -923,8 +963,8 @@ class FakexStudioApp(tk.Tk):
             raw_min_age, raw_max_age = 18, 65
 
         # Normalization and clamping [0, 120]
-        min_age = max(0, min(raw_min_age, raw_max_age))
-        max_age = min(120, max(raw_min_age, raw_max_age))
+        min_age = min(120, max(0, min(raw_min_age, raw_max_age)))
+        max_age = min(120, max(0, max(raw_min_age, raw_max_age)))
 
         # Circular Avatar Setting (DEF-06)
         crop_circle = self.var_crop_circle_tab1.get() if hasattr(self, "var_crop_circle_tab1") else False
@@ -936,6 +976,11 @@ class FakexStudioApp(tk.Tk):
             photo_source = self._get_selected_photo_provider(self.combo_photo)
 
         target_dir = Path(self.entry_photo_dir.get()).resolve()
+        ui_queue, closing = self._ui_queue, self._closing
+
+        def post(method, *args):
+            if not closing.is_set():
+                ui_queue.put((method, args))
 
         def worker():
             try:
@@ -965,10 +1010,10 @@ class FakexStudioApp(tk.Tk):
                         pil_thumb = None
 
                 elapsed = time.perf_counter() - start_time
-                self.after(0, lambda: self._update_single_persona_ui(persona, elapsed, pil_thumb, meta_str))
+                post("_update_single_persona_ui", persona, elapsed, pil_thumb, meta_str)
             # The worker boundary routes every generation failure to GUI recovery.
             except Exception as exc:  # noqa: BLE001
-                self.after(0, lambda err=str(exc): self._handle_gui_error(err, "Single Generation Failed"))
+                post("_handle_gui_error", str(exc), "Single Generation Failed")
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1115,8 +1160,8 @@ class FakexStudioApp(tk.Tk):
             raw_min_age, raw_max_age = 18, 65
 
         # DEF-10: Auto-swap inverted age ranges and clamp to valid [0, 120] range
-        min_age = max(0, min(raw_min_age, raw_max_age))
-        max_age = min(120, max(raw_min_age, raw_max_age))
+        min_age = min(120, max(0, min(raw_min_age, raw_max_age)))
+        max_age = min(120, max(0, max(raw_min_age, raw_max_age)))
 
         # Circular Avatar Setting (DEF-06)
         crop_circle = self.var_crop_circle_tab2.get() if hasattr(self, "var_crop_circle_tab2") else False
@@ -1124,6 +1169,12 @@ class FakexStudioApp(tk.Tk):
         self.btn_run_batch.config(state="disabled")
         self.progress_batch.config(value=0, maximum=count)
         self.lbl_status.config(text=f"⏳ Seeding {count} personas...", fg="#f59e0b")
+        photo_dir = self.photo_dir
+        ui_queue, closing = self._ui_queue, self._closing
+
+        def post(method, *args):
+            if not closing.is_set():
+                ui_queue.put((method, args))
 
         def worker():
             try:
@@ -1134,6 +1185,8 @@ class FakexStudioApp(tk.Tk):
                     # DEF-09: Process in sub-batches to provide live progress bar feedback
                     chunk_size = 10 if count >= 20 else max(1, count // 5)
                     for start_idx in range(0, count, chunk_size):
+                        if closing.is_set():
+                            return
                         sub_count = min(chunk_size, count - start_idx)
                         sub_batch = asyncio.run(
                             afx.generate_batch(
@@ -1141,16 +1194,13 @@ class FakexStudioApp(tk.Tk):
                                 gender=gender,
                                 age_range=(min_age, max_age),
                                 photo_source=photo_source,
-                                download_dir=self.photo_dir,
+                                download_dir=photo_dir,
                                 crop_circle=crop_circle,
                             )
                         )
                         batch.extend(sub_batch)
                         curr_progress = len(batch)
-                        self.after(0, lambda curr=curr_progress: self.progress_batch.config(value=curr))
-                        self.after(0, lambda curr=curr_progress: self.lbl_status.config(
-                            text=f"⏳ Seeded {curr}/{count} personas & photos...", fg="#f59e0b"
-                        ))
+                        post("_update_batch_progress", curr_progress, count)
                 else:
                     engine = Fakex(locale=locale_code)
                     batch = []
@@ -1161,22 +1211,29 @@ class FakexStudioApp(tk.Tk):
                             gender=gender,
                             age_range=(min_age, max_age),
                             photo_source="none",
-                            download_dir=self.photo_dir,
+                            download_dir=photo_dir,
                             crop_circle=crop_circle,
                         ),
                         1,
                     ):
+                        if closing.is_set():
+                            return
                         batch.append(p)
                         if i % update_step == 0 or i == count:
-                            self.after(0, lambda curr=i: self.progress_batch.config(value=curr))
+                            post("_update_batch_progress", i)
 
                 elapsed = time.perf_counter() - start_time
-                self.after(0, lambda: self._update_batch_ui(batch, elapsed))
+                post("_update_batch_ui", batch, elapsed)
             # The batch worker boundary routes every failure to GUI recovery.
             except Exception as exc:  # noqa: BLE001
-                self.after(0, lambda err=str(exc): self._handle_gui_error(err, "Batch Generation Failed"))
+                post("_handle_gui_error", str(exc), "Batch Generation Failed")
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _update_batch_progress(self, current: int, total: int | None = None):
+        self.progress_batch.config(value=current)
+        if total is not None:
+            self.lbl_status.config(text=f"⏳ Seeded {current}/{total} personas & photos...", fg="#f59e0b")
 
     def _update_batch_ui(self, personas: list[Persona], elapsed: float):
         self.batch_personas = personas

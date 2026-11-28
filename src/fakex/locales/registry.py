@@ -39,6 +39,28 @@ class GenericFakerLocaleProvider(BaseLocaleProvider):
         "en_AU": "Australia",
     }
 
+    REGION_COUNTRY_MAP: ClassVar[dict[str, str]] = {
+        "AE": "United Arab Emirates", "AR": "Argentina", "AT": "Austria",
+        "AU": "Australia", "AZ": "Azerbaijan", "BD": "Bangladesh",
+        "BE": "Belgium", "BG": "Bulgaria", "BR": "Brazil", "CA": "Canada",
+        "CH": "Switzerland", "CL": "Chile", "CN": "China", "CO": "Colombia",
+        "CZ": "Czechia", "DE": "Germany", "DK": "Denmark", "DO": "Dominican Republic",
+        "EC": "Ecuador", "EE": "Estonia", "EG": "Egypt", "ES": "Spain",
+        "FI": "Finland", "FR": "France", "GB": "United Kingdom", "GE": "Georgia",
+        "GR": "Greece", "HK": "Hong Kong", "HR": "Croatia", "HU": "Hungary",
+        "ID": "Indonesia", "IE": "Ireland", "IL": "Israel", "IN": "India",
+        "IR": "Iran", "IS": "Iceland", "IT": "Italy", "JP": "Japan",
+        "KE": "Kenya", "KR": "South Korea", "KZ": "Kazakhstan",
+        "LT": "Lithuania", "LV": "Latvia", "MA": "Morocco", "MX": "Mexico",
+        "MY": "Malaysia", "NG": "Nigeria", "NL": "Netherlands", "NO": "Norway",
+        "NP": "Nepal", "NZ": "New Zealand", "PE": "Peru", "PH": "Philippines",
+        "PK": "Pakistan", "PL": "Poland", "PT": "Portugal", "RO": "Romania",
+        "RS": "Serbia", "RU": "Russia", "SA": "Saudi Arabia", "SE": "Sweden",
+        "SG": "Singapore", "SI": "Slovenia", "SK": "Slovakia", "TH": "Thailand",
+        "TR": "Turkey", "TW": "Taiwan", "UA": "Ukraine", "US": "United States",
+        "UY": "Uruguay", "VE": "Venezuela", "VN": "Vietnam", "ZA": "South Africa",
+    }
+
     def generate_name(self, gender: str) -> tuple[str, str, str]:
         if gender.lower() == "female":
             first = self.faker.first_name_female()
@@ -59,7 +81,8 @@ class GenericFakerLocaleProvider(BaseLocaleProvider):
         state = self.faker.state() if hasattr(self.faker, "state") else city
         postcode = self.faker.postcode()
         # DEF-04: Map authentic country name based on target locale rather than random world country
-        country = self.LOCALE_COUNTRY_MAP.get(self.locale, "United States")
+        region = self.locale.replace("-", "_").rsplit("_", 1)[-1].upper()
+        country = self.LOCALE_COUNTRY_MAP.get(self.locale) or self.REGION_COUNTRY_MAP.get(region, "Unknown")
         full_address = f"{street}, {city}, {state} {postcode}, {country}"
 
         return Address(

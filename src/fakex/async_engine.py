@@ -41,8 +41,8 @@ class AsyncFakex:
 
     def _calculate_birthdate(self, min_age: int, max_age: int) -> tuple[date, int]:
         # CRIT-03: Swap inverted range; clamp to [0, 120]
-        lower = max(0, min(min_age, max_age))
-        upper = min(120, max(min_age, max_age))
+        lower = min(120, max(0, min(min_age, max_age)))
+        upper = min(120, max(0, max(min_age, max_age)))
         age = self.rng.randint(lower, upper)
         days_in_year = 365
         offset_days = self.rng.randint(0, 364)

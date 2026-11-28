@@ -1,5 +1,6 @@
 """SQLite database exporter for persona records."""
 
+import hashlib
 import sqlite3
 from collections.abc import Sequence
 from pathlib import Path
@@ -24,6 +25,12 @@ def export_sqlite(
     Returns:
         Path: Absolute resolved path to the seeded SQLite database.
     """
+    if not table_name or "\x00" in table_name:
+        raise ValueError("SQLite table name must be nonempty and contain no NUL")
+    if if_exists not in ("replace", "append"):
+        raise ValueError("if_exists must be 'replace' or 'append'")
+    quoted_table = '"' + table_name.replace('"', '""') + '"'
+
     path = Path(file_path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -33,12 +40,13 @@ def export_sqlite(
     conn = sqlite3.connect(path)
     try:
         cursor = conn.cursor()
+        cursor.execute("BEGIN IMMEDIATE")
 
         if if_exists == "replace":
-            cursor.execute(f'DROP TABLE IF EXISTS "{table_name}"')
+            cursor.execute(f'DROP TABLE IF EXISTS {quoted_table}')
 
         create_table_sql = f"""
-        CREATE TABLE IF NOT EXISTS "{table_name}" (
+        CREATE TABLE IF NOT EXISTS {quoted_table} (
             id TEXT PRIMARY KEY,
             full_name TEXT NOT NULL,
             first_name TEXT NOT NULL,
@@ -67,11 +75,13 @@ def export_sqlite(
         """
         cursor.execute(create_table_sql)
         clean_idx = "".join(c if c.isalnum() else "_" for c in table_name)
-        cursor.execute(f'CREATE INDEX IF NOT EXISTS "idx_{clean_idx}_email" ON "{table_name}"(email)')
-        cursor.execute(f'CREATE INDEX IF NOT EXISTS "idx_{clean_idx}_country" ON "{table_name}"(country)')
+        if clean_idx != table_name:
+            clean_idx += "_" + hashlib.sha256(table_name.encode("utf-8")).hexdigest()[:16]
+        cursor.execute(f'CREATE INDEX IF NOT EXISTS "idx_{clean_idx}_email" ON {quoted_table}(email)')
+        cursor.execute(f'CREATE INDEX IF NOT EXISTS "idx_{clean_idx}_country" ON {quoted_table}(country)')
 
         insert_sql = f"""
-        INSERT OR REPLACE INTO "{table_name}" (
+        INSERT OR REPLACE INTO {quoted_table} (
             id, full_name, first_name, last_name, gender,
             birthdate, age, email, phone, username,
             street, city, state_or_division, postal_code, country,
@@ -112,6 +122,9 @@ def export_sqlite(
 
         cursor.executemany(insert_sql, records)
         conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
