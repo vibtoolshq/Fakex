@@ -8,6 +8,7 @@ from rich.table import Table
 
 from fakex.models import Persona
 
+
 class _EncodingSafeStream:
     """Escape only characters the underlying text stream cannot encode."""
 

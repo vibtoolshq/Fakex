@@ -316,3 +316,10 @@ Prior candidate 614778eb02abb958506f77517dfd79c56aff103a / 86366f19f1198250a74b3
 ## Append-only A02 continuation (2026-11-28)
 
 A01 tested head 5f2391a4a5076eebf574c41e8857215cdf824270 / 153808e774b2f5556860d95e100fcb3e8ef409c0, CI #46098267931: 441/441 regression executions PASS, zero lint, all Tk and email gates PASS, G11 Windows real CLI cp1252 failure across Python 3.10–3.12. [Terminal report](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232414594). A02 candidate only shared CLI encoding boundary and additive subprocess coverage. Canonical main unchanged; acceptance PENDING.
+
+
+---
+
+## Append-only A02-A01 continuation (2026-11-28)
+
+A02 candidate fb5f3f5f1233323084a221efcf54d683fd0a90dc / 29889fca9c56980a33dbd311e2e98cc103e43d0d, CI #46098762863: clean install/import 9/9 PASS, one I001 per job, runtime gates skipped. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232474628). A02-A01 adds only the Ruff-confirmed blank line and approved documentation. Exact Ruff preflight unavailable in isolated agent environment; candidate acceptance pending. Canonical main unchanged.

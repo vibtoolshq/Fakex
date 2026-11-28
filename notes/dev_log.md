@@ -798,3 +798,10 @@ Previous CI #46097786256: original BL-01–03 reproduction PASS; clean install/p
 ## 2026-11-28 — CI-RECOVERY-01-A02 (candidate; acceptance pending)
 
 Previous CI #46098267931: 441/441 regression executions and zero lint, but all three Windows real CLI jobs fail on cp1252 output for emoji and U+2714. Traceback enters Rich legacy Windows renderer and Python cp1252 encoder. The unchanged old shared Console() does not protect its output writes. A separate disposable local sandbox with installed Rich 15.0.0 and Python 3.13 reproduced UnicodeEncodeError using strict cp1252 redirected subprocess output; minimal wrapper probe passed cp1252 and UTF-8, preserving representable accented text/bullet, Unicode output in UTF-8, progress and preview rendering. It is not the exact full repository/runtime test; Windows evidence remains the previous CI raw logs. Candidate shared Console.file getter preserves Rich's dynamically selected destination, wraps only streams reporting encoding, delegates stream capabilities, preflights text before write and escapes only unencodable characters with backslashreplace; no stdout/env mutation or swallowed I/O errors. App.py unchanged. Additive real python -m fakex subprocess regression exercises version and generation with strict cp1252 and UTF-8 pipes, checking actual status and symbols/escapes. Existing tests preserved. Single PR CI acceptance pending; STOP on failure, no merge/release authority.
+
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01-A02-A01 (acceptance pending)
+
+Prior CI #46098762863 failed all nine jobs at the same I001 diagnostic in display.py:3:1. Ruff requested exactly one extra blank line before _EncodingSafeStream. Scope recorded before the edit; exact reverse replacement reproduces the prior source. No runtime logic or tests changed. Isolated agent preflight: Ruff executable/module unavailable and package index query returned no matching distribution; exact Ruff preflight NOT RUN. One existing PR CI required; stop on failure. Historical A01 evidence preserved, not reused as current acceptance.

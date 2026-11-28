@@ -261,3 +261,10 @@ Approved narrow continuation from 614778eb02abb958506f77517dfd79c56aff103a / 863
 ## CI-RECOVERY-01-A02 (2026-11-28) — acceptance pending
 
 Prior A01 BL-01–03 candidate recovery PASS, G11 blocked only by Windows cp1252 CLI encoding (CI #46098267931). A02 narrow shared output boundary and additive two-case real subprocess regression; local Rich compatibility probe PASS, actual matrix acceptance pending. Original 49 tests unchanged; expected 51 cases/job. One scoped commit, one PR CI, no main merge or release without separate approval.
+
+
+---
+
+## CI-RECOVERY-01-A02-A01 (2026-11-28) — acceptance pending
+
+Approved continuation from fb5f3f5f1233323084a221efcf54d683fd0a90dc / 29889fca9c56980a33dbd311e2e98cc103e43d0d. CI #46098762863 blocked at G06; all candidate runtime gates skipped. Exact one-blank-line correction, prior logic and 51 test cases preserved. Exact Ruff preflight unavailable; one PR CI pending G01–G15. No merge/release authority.

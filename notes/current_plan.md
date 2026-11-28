@@ -1,5 +1,15 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **CI-RECOVERY-01-A02-A01 — APPROVED 2026-11-28.** Canonical main `68f0c06723f917d5956111a843546139b5dc171d`; existing PR #1 / fix/ci-recovery-01; candidate `fb5f3f5f1233323084a221efcf54d683fd0a90dc`, tree `29889fca9c56980a33dbd311e2e98cc103e43d0d`. Previous CI #46098762863 terminal FAILURE: one I001 at display.py:3:1 in all nine jobs, clean install/pip check/import 9/9 PASS, runtime gates skipped. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232474628).
+
+## A02-A01 exact scope lock
+
+- Only source edit: add exactly one blank line between `from fakex.models import Persona` and `class _EncodingSafeStream:` in `src/fakex/cli/display.py`, as explicitly suggested by Ruff. Reverse replacement must reproduce the prior file exactly. No logic, test, dependency, workflow or other source changes.
+- Documentation only: `notes/current_plan.md`, `notes/dev_log.md`, `notes/phase_execution_tracker.md`, `notes/baseline_freeze.md`, `project/codebase_deep_dive.md`, `project/changelog_and_phases.md`. Other files read-only.
+- Preflight exact Ruff 0.17.6 in isolated agent environment if available; otherwise disclose limitation. One scoped commit on existing PR #1; exactly one new PR-triggered nine-job CI. Require zero lint, 51 cases/job including 48 original, one email and two encoding cases, five GUI tests/job, real CLI smoke and G01–G15. Record terminal evidence without changing tested source; STOP on failure. No automatic rerun, post-CI source patch, main merge, GitLab write, version bump, deployment, publication, tag or release. BL-04–10 deferred.
+
+---
+
 > **CI-RECOVERY-01-A02 — APPROVED 2026-11-28.** Canonical main `68f0c06723f917d5956111a843546139b5dc171d`; existing PR #1 / fix/ci-recovery-01; candidate `5f2391a4a5076eebf574c41e8857215cdf824270`, tree `153808e774b2f5556860d95e100fcb3e8ef409c0`. Prior CI #46098267931 FAILURE: 441/441 regression executions, zero lint, all GUI checks PASS; three Windows real CLI smoke failures at cp1252 output. [A01 evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232414594).
 
 ## A02 exact scope lock
