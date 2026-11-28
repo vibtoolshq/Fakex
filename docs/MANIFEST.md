@@ -39,6 +39,14 @@ This manifest catalogs all technical developer documentation files and subdirect
 | `docs/help/faq.md` | Help | Frequently asked questions on compliance, performance, integrations | Active | 2026-11-18 |
 | `docs/gui-user-guide.md` | Companion | Interactive manual for the Fakex Studio desktop GUI | Active | 2026-11-17 |
 
+| `docs/README.md` | Portal | Documentation navigation and conventions | Active | 2026-11-28 |
+| `docs/automation-integrations.md` | Guides | Automation and database integrations | Active | 2026-11-28 |
+| `docs/cli.md` | Companion | CLI reference and flags | Active | 2026-11-28 |
+| `docs/getting-started.md` | Companion | Quickstart guide | Active | 2026-11-28 |
+| `docs/localization.md` | Companion | Locale and seed behavior | Active | 2026-11-28 |
+| `docs/photo-providers.md` | Companion | Photo provider and resource boundaries | Active | 2026-11-28 |
+| `docs/python-api.md` | Companion | Python SDK reference | Active | 2026-11-28 |
+
 ---
 
 *Verified compliant with AGENTS.md documentation rules.*

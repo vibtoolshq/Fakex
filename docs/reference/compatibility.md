@@ -10,7 +10,7 @@ This document outlines the operating system, interpreter, and environment compat
 | :--- | :--- | :--- | :--- |
 | **Python 3.12** | **Tier 1 (Supported)** | Verified | Full feature support. Recommended for best performance. |
 | **Python 3.11** | **Tier 1 (Supported)** | Verified | Full feature support. |
-| **Python 3.10** | **Tier 1 (Supported)** | Verified | Minimum supported Python version. |
+| **Python 3.10** | **Retired (EOL)** | Historical only | Not supported by the current contract. |
 | **Python 3.9 & older** | **Unsupported** | N/A | Missing modern union type operators (`Path | str`) and Pydantic v2 optimizations. |
 
 ---
@@ -32,3 +32,8 @@ This document outlines the operating system, interpreter, and environment compat
 Fakex is designed to run seamlessly in headless environments like Docker containers, Kubernetes jobs, and CI/CD pipelines (GitHub Actions, GitLab CI, Jenkins).
 
 When running in headless Docker environments, do not invoke `fakex gui`. All other commands (`fakex generate`, Python SDK, and SQLite exporters) execute with zero display server dependencies.
+
+
+## Current support contract (2026-11-28)
+
+Python 3.10 reached upstream end of life on 2026-10-01 and is retired from this development/release candidate. Package metadata requires Python >=3.11; the supported qualification matrix is Python 3.11 and 3.12 on Linux, Windows and macOS. Newer runtimes are not qualified by this matrix. Pillow >=13.0.0 and dnspython >=2.9.2 are required; the accepted 3.11/3.12 dependency inventories retain Pillow 13.0.0 and dnspython 2.9.2. Historical 3.10 results and security failures remain in Git/CI evidence, not current support claims. Corrective acceptance is pending; no production release is authorized.

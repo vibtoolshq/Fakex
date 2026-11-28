@@ -1,53 +1,137 @@
 name: Release to PyPI & GitHub
 
 "on":
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
+    inputs:
+      validated_sha:
+        description: Exact accepted main SHA referenced by the release tag
+        required: true
+        type: string
+      qualification_run_id:
+        description: Successful final qualification run ID
+        required: true
+        type: string
+      confirmation:
+        description: Type PUBLISH_FAKEX after separate release approval
+        required: true
+        type: string
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
+
+concurrency:
+  group: fakex-publication
+  cancel-in-progress: false
 
 jobs:
-  build-and-publish:
-    name: Build & Publish to PyPI
+  preflight:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip"
-
-      - name: Install build tools & Twine
+      - name: Validate explicit release authorization
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VALIDATED_SHA: ${{ inputs.validated_sha }}
+          RUN_ID: ${{ inputs.qualification_run_id }}
+          CONFIRMATION: ${{ inputs.confirmation }}
         run: |
-          python -m pip install --upgrade pip
-          pip install build twine
-
-      - name: Build wheel and source distribution
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$CONFIRMATION" = PUBLISH_FAKEX
+          test "$(git rev-parse HEAD)" = "$VALIDATED_SHA"
+          python - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          assert os.environ["GITHUB_REF"] == "refs/tags/v" + version
+          assert re.fullmatch("[0-9a-f]{40}", os.environ["VALIDATED_SHA"])
+          assert re.fullmatch("[0-9]+", os.environ["RUN_ID"])
+          PY
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$VALIDATED_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/qualification-run.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          run = json.loads((Path(os.environ["RUNNER_TEMP"]) / "qualification-run.json").read_text())
+          assert run["path"].split("@")[0] == ".github/workflows/production-qualification.yml"
+          assert run["status"] == "completed" and run["conclusion"] == "success"
+          assert run["head_sha"] == os.environ["VALIDATED_SHA"] and run["head_branch"] == "main"
+          assert run["event"] == "workflow_dispatch", "Final explicitly dispatched qualification required"
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: fakex-release-bundle
+          path: qualified
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.qualification_run_id }}
+      - name: Verify qualification bundle integrity
+        env:
+          VALIDATED_SHA: ${{ inputs.validated_sha }}
+          RUN_ID: ${{ inputs.qualification_run_id }}
         run: |
-          python -m build
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+          root = Path("qualified")
+          provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+          assert provenance["sha"] == os.environ["VALIDATED_SHA"]
+          assert provenance["run_id"] == os.environ["RUN_ID"]
+          assert provenance["tree"] == subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          files = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (root / "dist").iterdir()}
+          assert files == provenance["sha256"] and len(files) == 2
+          print("qualification bundle integrity PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validated-release-distributions
+          path: qualified/dist/
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Verify build artifacts integrity
+  publish:
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-release-distributions
+          path: dist
+      - name: Install constrained publication tool and verify package
         run: |
-          twine check dist/*
-
-      - name: Publish distribution to PyPI
+          python -m pip install -c constraints-build.txt twine
+          python -m twine check --strict dist/*
+      - name: Publish explicitly approved artifacts to PyPI
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          twine upload --non-interactive dist/*
-
-      - name: Create GitHub Release with wheel assets
+        run: python -m twine upload --non-interactive dist/*
+      - name: Create GitHub Release with verified artifacts
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
           files: dist/*
           generate_release_notes: true

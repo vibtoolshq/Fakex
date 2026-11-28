@@ -22,7 +22,7 @@ docs/
 ## 📂 Section Directory
 
 ### 🚀 1. [Getting Started](getting-started/index.md)
-* [System Requirements](getting-started/requirements.md): Supported Python versions (`3.10–3.12`), OS support, and optional dependency extras.
+* [System Requirements](getting-started/requirements.md): Supported Python versions (`3.11–3.12`), OS support, and optional dependency extras.
 * [Installation Guide](getting-started/installation.md): Installation via `pip`, `uv`, `pipx`, `poetry`, source checkout, and build verification.
 * [Quickstart Guide](getting-started/quickstart.md): 5-minute executable examples for synchronous generation, async batching, SQLite seeding, and CLI commands.
 

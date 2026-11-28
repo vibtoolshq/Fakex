@@ -6,7 +6,7 @@ This guide walks you through installing Fakex and generating your first syntheti
 
 ## 📋 System Requirements
 
-- **Python**: 3.10, 3.11, or 3.12+
+- **Python**: 3.11 or 3.12 (qualified matrix; package minimum 3.11)
 - **Operating Systems**: Windows, macOS, Linux
 - **Network**: Internet connection required only when downloading profile headshots from CDNs. Data generation runs 100% offline.
 

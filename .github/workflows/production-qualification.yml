@@ -1,0 +1,370 @@
+name: Production qualification (non-publishing)
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      validated_sha:
+        description: Exact accepted main commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Distribution build and provenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate qualification source
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DISPATCH_SHA: ${{ inputs.validated_sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test "$DISPATCH_SHA" = "$EXPECTED_SHA"
+          fi
+      - name: Build wheel and sdist with constrained backend
+        run: |
+          python -m venv "$RUNNER_TEMP/build-env"
+          B="$RUNNER_TEMP/build-env/bin/python"
+          "$B" -m pip install pip==26.3
+          "$B" -m pip install -c constraints-build.txt build hatchling twine
+          "$B" -m pip check
+          OUT="$RUNNER_TEMP/qualification-output"
+          mkdir -p "$OUT/dist" "$OUT/evidence"
+          "$B" -m pip list --format=freeze > "$OUT/evidence/build-inventory.txt"
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          "$B" -m build --no-isolation --outdir "$OUT/dist"
+          "$B" -m twine check --strict "$OUT"/dist/*
+          "$B" - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import sys
+          import tarfile
+          import tomllib
+          import zipfile
+          from pathlib import Path
+          from email.parser import BytesParser
+          from packaging.requirements import Requirement
+          from packaging.specifiers import SpecifierSet
+
+          out = Path(os.environ["RUNNER_TEMP"]) / "qualification-output"
+          dist = out / "dist"
+          wheel, = dist.glob("*.whl")
+          sdist, = dist.glob("*.tar.gz")
+          assert len(list(dist.iterdir())) == 2
+          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          assert wheel.name.startswith(f"fakex-{version}-")
+          assert sdist.name == f"fakex-{version}.tar.gz"
+          files = sorted(Path("src/fakex").rglob("*.py"))
+          with zipfile.ZipFile(wheel) as archive:
+              assert archive.testzip() is None
+              for path in files:
+                  assert archive.read(path.relative_to("src").as_posix()) == path.read_bytes(), path
+              metadata_name, = [name for name in archive.namelist() if name.endswith("/METADATA")]
+              metadata = BytesParser().parsebytes(archive.read(metadata_name))
+              assert SpecifierSet(metadata["Requires-Python"]) == SpecifierSet(">=3.11")
+              requirements = {req.name.lower(): req for req in map(Requirement, metadata.get_all("Requires-Dist")) if req.marker is None}
+              assert requirements["pillow"].specifier == SpecifierSet(">=13.0.0")
+              assert requirements["dnspython"].specifier == SpecifierSet(">=2.9.2")
+              print("SECURE_DISTRIBUTION_METADATA_PASS")
+              assert any(name.endswith("/entry_points.txt") for name in archive.namelist())
+          with tarfile.open(sdist, "r:gz") as archive:
+              names = archive.getnames()
+              for path in files:
+                  member = f"fakex-{version}/{path.as_posix()}"
+                  assert archive.extractfile(member).read() == path.read_bytes(), path
+              assert not any(part in (".git", ".env", ".venv") for name in names for part in name.split("/"))
+          provenance = {
+              "sha": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "tree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(),
+              "version": version, "python": sys.version, "run_id": os.environ["GITHUB_RUN_ID"],
+              "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(dist.iterdir())},
+          }
+          (out / "provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
+          print("DISTRIBUTION_SOURCE_PROVENANCE_PASS", json.dumps(provenance))
+          PY
+      - name: Preserve qualified build bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fakex-release-bundle
+          path: ${{ runner.temp }}/qualification-output/
+          if-no-files-found: error
+          retention-days: 30
+
+  security:
+    name: Build dependency and source security audit
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: fakex-release-bundle
+          path: ${{ runner.temp }}/qualification-bundle
+      - name: Audit source and actual build inventory
+        run: |
+          OUT="$RUNNER_TEMP/qualification-security"
+          mkdir -p "$OUT"
+          python -m venv "$RUNNER_TEMP/audit-env"
+          A="$RUNNER_TEMP/audit-env/bin/python"
+          "$A" -m pip install pip==26.3
+          "$A" -m pip install -c constraints-build.txt -c constraints-ci.txt pip-audit ruff
+          "$A" -m pip list --format=freeze > "$OUT/audit-tool-inventory.txt"
+          set +e
+          "$A" -m ruff check --select S --output-format json src/ > "$OUT/source-security.json"
+          SCAN=$?
+          set -e
+          test "$SCAN" = 0 || test "$SCAN" = 1
+          "$A" -c 'import json,sys; from pathlib import Path; p=Path(sys.argv[1]); r=json.loads(p.read_text()); print("SOURCE_SECURITY_FINDINGS_REVIEW_REQUIRED",len(r)); print(json.dumps([{"code":x.get("code"),"filename":x.get("filename"),"location":x.get("location"),"message":x.get("message")} for x in r]))' "$OUT/source-security.json"
+          cp "$RUNNER_TEMP/qualification-bundle/evidence/build-inventory.txt" "$OUT/build-inventory.txt"
+          "$A" -m pip_audit --strict --no-deps --disable-pip -r "$OUT/build-inventory.txt" -f json -o "$OUT/build-security.json"
+      - name: Preserve security evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fakex-security-evidence
+          path: ${{ runner.temp }}/qualification-security/
+          if-no-files-found: error
+          retention-days: 30
+
+  installed:
+    name: Installed package (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: fakex-release-bundle
+          path: ${{ runner.temp }}/qualification-bundle
+      - name: Linux native display prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb python3-tk
+      - name: Clean wheel and sdist install, SDK, CLI, GUI and stability
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import sys
+          import venv
+          from pathlib import Path
+
+          repo = Path.cwd()
+          base = Path(os.environ["RUNNER_TEMP"])
+          bundle = base / "qualification-bundle"
+          evidence = base / "installed-evidence"
+          evidence.mkdir()
+          provenance = json.loads((bundle / "provenance.json").read_text(encoding="utf-8"))
+          assert provenance["sha"] == subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          for name, digest in provenance["sha256"].items():
+              assert hashlib.sha256((bundle / "dist" / name).read_bytes()).hexdigest() == digest, name
+          assert len(provenance["sha256"]) == 2
+          def run(cmd, **kwargs):
+              subprocess.run([str(arg) for arg in cmd], check=True, timeout=240, **kwargs)
+          def executable(root):
+              return root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          for kind, pattern in (("wheel", "*.whl"), ("sdist", "*.tar.gz")):
+              package, = (bundle / "dist").glob(pattern)
+              root = base / ("fakex-installed-" + kind)
+              venv.create(root, with_pip=True)
+              py = executable(root)
+              run([py, "-m", "pip", "install", "pip==26.3"])
+              run([py, "-m", "pip", "install", "-c", repo / "constraints-ci.txt",
+                   "--build-constraint", repo / "constraints-build.txt", str(package)])
+              run([py, "-m", "pip", "check"])
+              work = base / ("fakex-smoke-" + kind)
+              work.mkdir()
+              env = dict(os.environ)
+              for key in ("PYTHONPATH", "PYTHONHOME", "TCL_LIBRARY", "TK_LIBRARY", "PYTEST_PLUGINS"):
+                  env.pop(key, None)
+              script = r'''
+          import asyncio
+          import importlib.metadata as metadata
+          import json
+          import sqlite3
+          import sys
+          import time
+          from pathlib import Path
+          import fakex
+          from fakex import Fakex, AsyncFakex, export_sqlite
+          from fakex.gui import FakexStudioApp
+          assert Path(fakex.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+          assert metadata.version("fakex") == fakex.__version__ == "0.2.1"
+          assert sys.version_info[:2] in {(3, 11), (3, 12)}
+          assert metadata.version("pillow") == "13.0.0"
+          assert metadata.version("dnspython") == "2.9.2"
+          start = time.monotonic()
+          engine = Fakex(seed=7)
+          assert sum(1 for _ in engine.stream_personas(count=1000)) == 1000
+          batch = asyncio.run(AsyncFakex(seed=8).generate_batch(count=100))
+          assert len(batch) == 100 and len({p.id for p in batch}) == 100
+          db = export_sqlite(batch, "test.sqlite")
+          with sqlite3.connect(db) as conn:
+              assert conn.execute("SELECT COUNT(*) FROM personas").fetchone()[0] == 100
+          root = FakexStudioApp()
+          try:
+              root.withdraw()
+              root.update_idletasks()
+              assert root.tk.call("info", "patchlevel")
+          finally:
+              root.destroy()
+          assert time.monotonic() - start < 90
+          print("INSTALLED_SDK_GUI_STABILITY_PASS")
+          '''
+              command = [py, "-c", script]
+              if sys.platform == "linux":
+                  command = ["xvfb-run", "-a", *command]
+              run(command, cwd=work, env=env)
+              cli = root / ("Scripts/fakex.exe" if os.name == "nt" else "bin/fakex")
+              run([cli, "version"], cwd=work, env=env)
+              run([cli, "generate", "-c", "1", "--no-preview", "-o", "cli.json"], cwd=work, env=env)
+              assert len(json.loads((work / "cli.json").read_text(encoding="utf-8"))) == 1
+              def inventory(label):
+                  frozen = subprocess.check_output([str(py), "-m", "pip", "freeze"], text=True, encoding="utf-8")
+                  lines = [line for line in frozen.splitlines() if line and not line.startswith("#") and not line.lower().startswith(("fakex==", "fakex @"))]
+                  assert lines and all("==" in line for line in lines), lines
+                  (evidence / (kind + "-" + label + "-inventory.txt")).write_text("\n".join(lines) + "\n", encoding="utf-8")
+              inventory("runtime")
+              run([py, "-m", "pip", "install", "-c", repo / "constraints-ci.txt",
+                   "--build-constraint", repo / "constraints-build.txt", str(package) + "[dev]"])
+              run([py, "-m", "pip", "check"])
+              inventory("dev")
+              print("INSTALLED_DISTRIBUTION_PASS", kind)
+          PY
+      - name: Audit installed dependency inventories
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          import venv
+          from pathlib import Path
+
+          base = Path(os.environ["RUNNER_TEMP"])
+          root = base / "fakex-audit-env"
+          venv.create(root, with_pip=True)
+          py = root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          def run(*args):
+              subprocess.run([str(py), *map(str, args)], check=True, timeout=300)
+          run("-m", "pip", "install", "pip==26.3")
+          run("-m", "pip", "install", "-c", "constraints-build.txt", "pip-audit")
+          evidence = base / "installed-evidence"
+          failures = []
+          for kind in ("wheel", "sdist"):
+              for label in ("runtime", "dev"):
+                  name = kind + "-" + label
+                  try:
+                      run("-m", "pip_audit", "--strict", "--no-deps", "--disable-pip", "-r",
+                          evidence / (name + "-inventory.txt"), "-f", "json", "-o", evidence / (name + "-security.json"))
+                  except subprocess.CalledProcessError as exc:
+                      failures.append((name, exc.returncode))
+          assert not failures, failures
+          PY
+      - name: Preserve installed evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fakex-installed-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: ${{ runner.temp }}/installed-evidence/
+          if-no-files-found: error
+          retention-days: 30
+
+  provider:
+    name: External photo provider qualification
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: fakex-release-bundle
+          path: ${{ runner.temp }}/qualification-bundle
+      - name: Verify provider behavior without personal data
+        run: |
+          python -m venv "$RUNNER_TEMP/provider-env"
+          P="$RUNNER_TEMP/provider-env/bin/python"
+          "$P" -m pip install pip==26.3
+          "$P" -m pip install -c constraints-ci.txt "$RUNNER_TEMP"/qualification-bundle/dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$P" - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from fakex.photos.fetcher import PhotoFetcher, MAX_PHOTO_BYTES
+          from fakex.photos.providers import PhotoProvider
+
+          base = Path(os.environ["RUNNER_TEMP"])
+          fetcher = PhotoFetcher(base / "qualification-photos", timeout=12)
+          rows = []
+          for provider in ("real", "ai", "pravatar", "dice"):
+              seed = "qualification-" + provider
+              candidates = PhotoProvider.get_candidate_urls(provider, "male", seed)
+              result = fetcher.fetch_photo_sync(provider, "male", seed)
+              available = result.local_path is not None
+              if available:
+                  assert result.local_path.is_file() and result.local_path.stat().st_size <= MAX_PHOTO_BYTES
+                  assert result.url in candidates
+              rows.append({"provider": provider, "available": available,
+                           "primary": available and result.url == candidates[0],
+                           "host": urlsplit(result.url or "").hostname})
+          path = base / "provider-evidence.json"
+          path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+          print("PROVIDER_QUALIFICATION", json.dumps(rows))
+          assert all(row["available"] for row in rows), rows
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fakex-provider-evidence
+          path: ${{ runner.temp }}/provider-evidence.json
+          if-no-files-found: error

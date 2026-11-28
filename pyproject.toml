@@ -14,7 +14,7 @@ maintainers = [
     { name = "Vib Tools", email = "support@vibtools.io" }
 ]
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = [
     "fakex",
     "mock-data",
@@ -36,7 +36,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Software Development :: Testing",
@@ -48,7 +47,8 @@ dependencies = [
     "httpx>=0.24.0",
     "typer>=0.9.0",
     "rich>=13.0.0",
-    "pillow>=10.0.0"
+    "pillow>=13.0.0",
+    "dnspython>=2.9.2"
 ]
 
 [project.urls]
@@ -77,6 +77,6 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 
 [tool.ruff]
-# Keep the minimum supported Python and the observed failing Ruff version.
+# Match the supported Python minimum; preserve the accepted Ruff version.
 # No rule exclusions or selection changes; candidate and baseline use the same defaults.
-target-version = "py310"
+target-version = "py311"

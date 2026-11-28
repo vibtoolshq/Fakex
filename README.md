@@ -4,7 +4,7 @@
 ### *High-Performance Synthetic Persona & Mock Bio-Data Generator for Software Testing, QA Automation, and Database Seeding*
 
 [![PyPI Version](https://img.shields.io/badge/pypi-v0.2.1-blue.svg?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/fakex/)
-[![Python Versions](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Python Versions](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge)](LICENSE)
 [![Tests Passing](https://img.shields.io/badge/tests-28%2F28%20passing-success.svg?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
 [![Type Safety](https://img.shields.io/badge/types-Pydantic%20v2-E92063.svg?style=for-the-badge&logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
@@ -391,3 +391,8 @@ For security vulnerability reporting and responsible disclosure protocols, pleas
 
 This project is open-source software licensed under the terms of the [MIT License](LICENSE).  
 Copyright © 2026 **[Vib Tools](https://vib.tools/)**. All rights reserved.
+
+
+## Current support contract (2026-11-28)
+
+Python 3.10 reached upstream end of life on 2026-10-01 and is retired from this development/release candidate. Package metadata requires Python >=3.11; the supported qualification matrix is Python 3.11 and 3.12 on Linux, Windows and macOS. Newer runtimes are not qualified by this matrix. Pillow >=13.0.0 and dnspython >=2.9.2 are required; the accepted 3.11/3.12 dependency inventories retain Pillow 13.0.0 and dnspython 2.9.2. Historical 3.10 results and security failures remain in Git/CI evidence, not current support claims. Corrective acceptance is pending; no production release is authorized.

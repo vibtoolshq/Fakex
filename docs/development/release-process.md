@@ -1,61 +1,15 @@
 # Release & Packaging Process
 
-This document describes the release engineering, versioning strategy, and automated PyPI deployment pipeline for Fakex.
+Fakex uses SemVer. The package metadata and package version must match. Current development version is 0.2.1; a version string alone is not publication or production acceptance evidence.
 
----
+## Qualification (non-publishing)
 
-## 🏷️ Versioning Strategy
+The production-qualification workflow runs on PRs and main pushes. It builds a wheel and source distribution with constrained build tools, verifies source bytes and metadata, checks artifacts with Twine, records SHA-256 and Git identity, installs both packages in fresh Windows/Linux/macOS Python 3.11–3.12 environments, and audits actual dependency inventories. Provider availability is checked separately. Original CI still runs all regression tests. No publication secrets or write permissions are used.
 
-Fakex adheres strictly to [Semantic Versioning (SemVer 2.0.0)](https://semver.org/):
+For formal final qualification, dispatch the workflow on main with the exact accepted SHA. Record the completed run and artifact evidence. A failure or missing mandatory gate prevents release.
 
-$$\text{MAJOR}.\text{MINOR}.\text{PATCH}$$
+## Publication (separate explicit approval required)
 
-* **MAJOR:** Breaking changes to the public API contracts (`Fakex`, `Persona`, `export_*`).
-* **MINOR:** Backward-compatible new features (e.g. new locale providers, exporters, image utilities).
-* **PATCH:** Backward-compatible bug fixes, edge-case hardening, and documentation updates.
+Tag pushes no longer publish automatically. After formal production acceptance and separate release approval, the release workflow must be explicitly dispatched on the matching version tag with the accepted SHA, successful final qualification run ID, and exact confirmation `PUBLISH_FAKEX`. The preflight checks the tag, current main, successful explicitly dispatched qualification, provenance and distribution SHA-256. It downloads the qualified artifacts rather than rebuilding them. Only after preflight does the release environment permit PyPI upload and GitHub Release creation. Repository administrators must configure appropriate environment protections and credentials.
 
-The single source of truth for the package version is:
-* `pyproject.toml`: `version = "0.2.1"`
-* `src/fakex/__init__.py`: `__version__ = "0.2.1"`
-
----
-
-## ⚙️ Automated CI/CD Publishing Pipeline
-
-Releases are fully automated via GitHub Actions in [`.github/workflows/release.yml`](../../.github/workflows/release.yml):
-
-```mermaid
-graph LR
-    PushTag[Push Git Tag v*.*.*] --> Trigger[Trigger release.yml]
-    Trigger --> Build[python -m build]
-    Build --> Verify[twine check dist/*]
-    Verify --> PyPI[Publish to PyPI via Token]
-    Verify --> GHRelease[Create GitHub Release with Assets]
-```
-
----
-
-## 🚀 Release Execution Checklist
-
-When preparing a new release:
-
-1. **Update Release Version:**
-   - Update `version = "x.y.z"` in `pyproject.toml`.
-   - Update `__version__ = "x.y.z"` in `src/fakex/__init__.py`.
-2. **Update Changelog:**
-   - Add new version header and bulleted release notes in `CHANGELOG.md`.
-3. **Verify Locally:**
-   ```bash
-   python -m ruff check src/ tests/
-   python -m pytest tests/ -v
-   python -m build
-   twine check dist/*
-   ```
-4. **Push Git Tag:**
-   ```bash
-   git tag v0.2.1
-   git push origin v0.2.1
-   ```
-5. **Verify GitHub Actions:**
-   - Monitor the `Release to PyPI & GitHub` workflow runner.
-   - Verify that the package appears immediately on [PyPI](https://pypi.org/project/fakex/).
+Do not tag, dispatch publication, or publish artifacts during qualification.

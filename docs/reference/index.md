@@ -11,6 +11,6 @@ This section provides comprehensive technical references, configuration matrices
 2. [Dependencies Reference](dependencies.md)
    - Detailed dependency tree, minimum versions, licensing compatibility, and transitive dependencies.
 3. [Compatibility Reference](compatibility.md)
-   - Operating system and Python interpreter compatibility matrix (Python 3.10–3.12, Windows, Linux, macOS).
+   - Operating system and Python interpreter compatibility matrix (Python 3.11–3.12, Windows, Linux, macOS).
 4. [Glossary](glossary.md)
    - Technical definitions of domain terms used throughout the Fakex documentation (Synthetic Persona, Magic Bytes, Supersampling, Tilde Expansion, etc.).
