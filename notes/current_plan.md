@@ -1,5 +1,16 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **FINAL-PRODUCTION-READINESS-01 / FINAL-FIX-01 — approved consolidated scope.** Starting main `3ff4b76f792e68d0d4135b49339df228521ba2e7`, tree `47af4d2b93f3db18c78e13ac186e724de9bfa371`; main run #46107735175 FAILURE (Windows 3.12 native Tcl auto.tcl, prior Windows 3.11 scrollbar.tcl failure). Production NO-GO. Preserve all historical failures and branches. Phase 02/03 gated on preceding acceptance.
+
+### FINAL-FIX-01 pre-implementation lock
+
+- Target BL-04–08 only. Conditional source scope: src/fakex/{engine.py,async_engine.py,gui.py,exporters/sqlite_exporter.py,locales/{registry,base,bd,gb,in_locale}.py,photos/{fetcher,providers,cropper}.py}; pyproject.toml, requirements.txt, constraints-ci.txt, .github/workflows/ci.yml and conditional .github/workflows/final-fix-diagnostics.yml; tests/{test_edge_cases,test_engine,test_exporters,test_locales,test_photos,gui_app,test_final_fix,conftest}.py. Documentation: approved notes current_plan/dev_log/phase_execution_tracker/baseline_freeze/error_handling_matrix/feature_working_status/MANIFEST; approved project codebase_deep_dive/changelog_and_phases/architecture_overview/setup_and_internals/MANIFEST; related factual docs/** only. All other paths read-only.
+- First one bounded diagnostic Windows 3.10/3.11/3.12 matrix on fix/final-fix-01, without app/test edits: same constrained installs and original full suite, observe eight native files including both historical Tcl/Tk scripts and original GUI tests, separate bare/app probes, preserve JUnit and diagnostic logs. No native toolcache repair, no test skip, no rerun. If release-blocking native cause remains unknown after investigation, STOP; no PR merge or next phase. This diagnostic is evidence, not repair.
+- Evidence-based fixes only: saturating age bounds in both engines; quoted SQLite identifiers and atomic rollback; bounded photo streaming/decode; supported locale country mapping and honest seed contract; Tk lifecycle/test isolation only when justified. Preserve existing APIs/UX, test assertions and version 0.2.1. One candidate PR run, at most one evidence-based corrective revision, one automatic main CI. Require all mandatory gates (original 459 regressions, 45 GUI, 18 encoding, 18 CLI, 18 install inventories, zero lint/skips, added tests and native qualification all supported Windows versions). No release/tag/deploy/GitLab change or PC builds. Next phases gated on acceptance.
+
+---
+
+
 > **DEP-01-MERGE-01-A02 — APPROVED native Tk diagnostic scope.** Main `61879c2ee8fc327c2994857a685a6c6504949474`, tree `a4d36c4d3a0ef1dec1ff9fb35dd3ac18745f734d`; main CI #46104263896 FAILURE, Windows/Python 3.11 job 140853370190: missing/unreadable ttk/scrollbar.tcl during native Tk constructor, 458/459 tests and 18/18 dependency inventories. [Preserved evidence](https://github.com/vibtoolshq/Fakex/pull/2#issuecomment-7233377565). Underlying cause UNKNOWN; no corrective application patch authorized.
 
 ## A02 exact scope and qualification
