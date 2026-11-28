@@ -1,5 +1,15 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **DEP-01-MERGE-01-A02 — APPROVED native Tk diagnostic scope.** Main `61879c2ee8fc327c2994857a685a6c6504949474`, tree `a4d36c4d3a0ef1dec1ff9fb35dd3ac18745f734d`; main CI #46104263896 FAILURE, Windows/Python 3.11 job 140853370190: missing/unreadable ttk/scrollbar.tcl during native Tk constructor, 458/459 tests and 18/18 dependency inventories. [Preserved evidence](https://github.com/vibtoolshq/Fakex/pull/2#issuecomment-7233377565). Underlying cause UNKNOWN; no corrective application patch authorized.
+
+## A02 exact scope and qualification
+
+- Only .github/workflows/ci.yml additive diagnostics and six existing documentation files: notes/current_plan.md, notes/dev_log.md, notes/phase_execution_tracker.md, notes/baseline_freeze.md, project/codebase_deep_dive.md, project/changelog_and_phases.md. Everything else read-only.
+- Windows Python 3.11 only: allowlisted runtime identity/environment, Tcl/Tk library paths, native script/binary readability and SHA-256, bounded subprocess probes (five bare Tk roots and five Fakex roots, each in one fresh process per probe type), before/after snapshots; temporary read-only pytest observer (no test edit) records native file state immediately before and after each original GUI test and on failure. Do not create extra roots in original pytest process. Keep original test command, order and result; use temporary plugin via PYTHONPATH/PYTEST_PLUGINS scoped to the target job. Diagnostic errors fail closed; no retry, repair, toolcache modification or assertion suppression. Preserve diagnostics and JUnit via always-run artifact upload; log failure evidence even if original test fails. No secret environment dump.
+- Preserve existing nine-job matrix, both constrained install paths, dependency gates and existing historical branch conditions. One new branch fix/dep-01-tk-diagnostics, one PR CI attempt. Require all diagnostic probes and 18/18 install parity, 459/459 tests (45 GUI, 18 encoding), 18 real CLI commands, zero lint. If failure recurs STOP; if all pass classify NOT REPRODUCED (not proven fixed). No main merge, source/test/dependency/Python changes, runner repair, personal-PC builds, reruns, post-CI patches, GitLab/Drive mutation, deployment or release. Separate integration approval required.
+
+---
+
 > **DEP-01 — APPROVED scope lock (2026-11-28, Asia/Dhaka).** Target BL-04 only. Main `3ea0642a9b5d7a5335b1002193421f021d2c33b0`, tree `e1d6da0247c6b1c462653f533e46d3c73ecbce65`; accepted main CI #46099618052, 9/9 jobs and 459/459 cases. Drive BASELINE-02 read and reverified. Branch fix/dep-01, one PR and one PR-triggered CI; separate merge approval. All older pending plan text is historical.
 
 ## DEP-01 exact write scope and gates

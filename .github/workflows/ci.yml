@@ -274,6 +274,200 @@ jobs:
           print("ORIGINAL_TEST_INTEGRITY_PASS", len(expected))
           PY
 
+      - name: Native Tk diagnostic probes (Windows Python 3.11)
+        if: runner.os == 'Windows' && matrix.python-version == '3.11'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/fakex-tk-diagnostics"
+          cat > "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          
+          import pytest
+          
+          OUT = Path(__file__).resolve().parent
+          BASE = Path(sys.base_prefix)
+          TCL = BASE / "tcl" / "tcl8.6"
+          TK = BASE / "tcl" / "tk8.6"
+          FILES = (
+              TCL / "init.tcl",
+              TK / "tk.tcl",
+              TK / "ttk" / "ttk.tcl",
+              TK / "ttk" / "scrollbar.tcl",
+              BASE / "DLLs" / "_tkinter.pyd",
+              BASE / "DLLs" / "tcl86t.dll",
+              BASE / "DLLs" / "tk86t.dll",
+          )
+          GUI = {
+              "test_crit_02_gui_error_recovery_helper",
+              "test_gui_cross_platform_opener",
+              "test_gui_update_persona_ui_and_tree_sync",
+              "test_gui_crop_circle_controls_exist",
+              "test_gui_quick_export_warning_when_no_persona",
+          }
+          
+          
+          def record(event, **data):
+              row = {"event": event, "pid": os.getpid(), **data}
+              payload = json.dumps(row, sort_keys=True, ensure_ascii=True)
+              with (OUT / "events.jsonl").open("a", encoding="utf-8") as stream:
+                  stream.write(payload + "\n")
+              print("TK_DIAG", payload, flush=True)
+          
+          
+          def snapshot(event, **data):
+              rows = {}
+              for path in FILES:
+                  try:
+                      before = path.stat()
+                      content = path.read_bytes()
+                      after = path.stat()
+                      rows[str(path)] = {
+                          "readable": True, "size": len(content),
+                          "sha256": hashlib.sha256(content).hexdigest(),
+                          "stable_read": before.st_size == after.st_size == len(content)
+                          and before.st_mtime_ns == after.st_mtime_ns,
+                          "mtime_ns": after.st_mtime_ns,
+                      }
+                  except OSError as exc:
+                      rows[str(path)] = {
+                          "readable": False, "error": str(exc),
+                          "errno": exc.errno, "winerror": getattr(exc, "winerror", None),
+                      }
+              record(event, files=rows, **data)
+              return all(row["readable"] and row["stable_read"] for row in rows.values())
+          
+          
+          def probe(kind):
+              import tkinter as tk
+          
+              record("runtime", kind=kind, executable=sys.executable,
+                     base_prefix=sys.base_prefix, prefix=sys.prefix,
+                     python=sys.version, tcl_binding=tk.TclVersion, tk_binding=tk.TkVersion,
+                     tkinter_file=tk.__file__,
+                     environment={key: os.environ.get(key) for key in (
+                         "TCL_LIBRARY", "TK_LIBRARY", "PYTHONHOME", "PYTHONPATH",
+                         "pythonLocation", "Python_ROOT_DIR", "ImageOS", "ImageVersion",
+                     )})
+              for iteration in range(1, 6):
+                  assert snapshot("probe_before", kind=kind, iteration=iteration)
+                  root = None
+                  try:
+                      if kind == "bare":
+                          root = tk.Tk()
+                      else:
+                          from fakex.gui import FakexStudioApp
+          
+                          root = FakexStudioApp()
+                      root.withdraw()
+                      if kind == "bare":
+                          root.update_idletasks()
+                      tcl_library = root.tk.call("info", "library")
+                      tk_library = root.tk.call("set", "tk_library")
+                      record("probe_runtime", kind=kind, iteration=iteration,
+                             tcl_patchlevel=root.tk.call("info", "patchlevel"),
+                             tk_patchlevel=root.tk.call("package", "provide", "Tk"),
+                             tcl_library=str(tcl_library), tk_library=str(tk_library))
+                      assert Path(str(tcl_library)).resolve() == TCL.resolve(), tcl_library
+                      assert Path(str(tk_library)).resolve() == TK.resolve(), tk_library
+                  except BaseException as exc:
+                      snapshot("probe_failure", kind=kind, iteration=iteration,
+                               error=repr(exc))
+                      raise
+                  finally:
+                      if root is not None:
+                          root.destroy()
+                      snapshot("probe_after", kind=kind, iteration=iteration)
+                  record("probe_pass", kind=kind, iteration=iteration)
+          
+          
+          @pytest.hookimpl(hookwrapper=True)
+          def pytest_runtest_protocol(item, nextitem):
+              observed = item.name in GUI and item.nodeid.startswith("tests/test_edge_cases.py::")
+              if observed:
+                  snapshot("test_before", nodeid=item.nodeid)
+              yield
+              if observed:
+                  snapshot("test_after", nodeid=item.nodeid)
+          
+          
+          @pytest.hookimpl(hookwrapper=True)
+          def pytest_runtest_makereport(item, call):
+              outcome = yield
+              report = outcome.get_result()
+              if report.failed:
+                  snapshot("test_failure", nodeid=item.nodeid, phase=report.when,
+                           error=report.longreprtext)
+          
+          
+          def finish():
+              import xml.etree.ElementTree as ET
+          
+              snapshot("final")
+              rows = [json.loads(line) for line in (OUT / "events.jsonl").read_text(
+                  encoding="utf-8").splitlines()]
+              errors = []
+              hashes = {}
+              for row in rows:
+                  for name, info in row.get("files", {}).items():
+                      if not info["readable"] or not info.get("stable_read"):
+                          errors.append((row["event"], name, info))
+                          continue
+                      hashes.setdefault(name, set()).add(info["sha256"])
+              errors.extend(("hash_changed", name, sorted(values))
+                            for name, values in hashes.items() if len(values) != 1)
+              if len(hashes) != len(FILES):
+                  errors.append(("incomplete_native_inventory", len(hashes)))
+              expected = {(kind, i) for kind in ("bare", "app") for i in range(1, 6)}
+              observed = [(r["kind"], r["iteration"]) for r in rows if r["event"] == "probe_pass"]
+              if len(observed) != 10 or set(observed) != expected:
+                  errors.append(("incomplete_probes", observed))
+              for event in ("test_before", "test_after"):
+                  names = [r["nodeid"].split("::")[-1] for r in rows if r["event"] == event]
+                  if len(names) != 5 or set(names) != GUI:
+                      errors.append(("incomplete_gui_observation", event, names))
+              failures = [r["event"] for r in rows if r["event"] in ("test_failure", "probe_failure")]
+              if failures:
+                  errors.append(("observed_failures", failures))
+              report = Path(os.environ["RUNNER_TEMP"]) / "fakex-test-results.xml"
+              if report.is_file():
+                  cases = list(ET.parse(report).iter("testcase"))
+                  bad = [c.attrib.get("name") for c in cases if any(
+                      c.find(tag) is not None for tag in ("failure", "error", "skipped"))]
+                  record("junit", count=len(cases), nonpassing=bad)
+                  if len(cases) != 51 or bad:
+                      errors.append(("junit_nonpassing", len(cases), bad))
+              else:
+                  errors.append(("junit_missing", str(report)))
+              record("qualification", errors=errors, native_files=len(hashes),
+                     probes=len(observed))
+              if errors:
+                  raise SystemExit("TK_DIAG_QUALIFICATION_FAIL")
+              print("TK_DIAG_QUALIFICATION_PASS", flush=True)
+          
+          
+          if __name__ == "__main__":
+              command = sys.argv[1]
+              if command == "run":
+                  assert snapshot("initial")
+                  work = OUT / "probe-work"
+                  work.mkdir()
+                  for kind in ("bare", "app"):
+                      subprocess.run([sys.executable, str(Path(__file__).resolve()), kind],
+                                     cwd=work, check=True, timeout=60)
+              elif command in ("bare", "app"):
+                  probe(command)
+              elif command == "finish":
+                  finish()
+              else:
+                  raise SystemExit("Unknown diagnostic command")
+          PY
+          python "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" run
+
       - name: Tk preflight and pytest collection
         shell: bash
         run: |
@@ -285,6 +479,22 @@ jobs:
             python -m pytest tests/ --collect-only -q
           fi
 
+      - name: Enable read-only GUI test observer (Windows Python 3.11)
+        if: runner.os == 'Windows' && matrix.python-version == '3.11'
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-tk-diagnostics"
+          assert (root / "fakex_tk_diag_observer.py").is_file()
+          old_path = os.environ.get("PYTHONPATH")
+          old_plugins = os.environ.get("PYTEST_PLUGINS")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+              out.write("PYTHONPATH=" + str(root) + (os.pathsep + old_path if old_path else "") + "\n")
+              out.write("PYTEST_PLUGINS=" + (old_plugins + "," if old_plugins else "") + "fakex_tk_diag_observer\n")
+          PY
+
       - name: Run pytest test suite
         shell: bash
         run: |
@@ -294,6 +504,12 @@ jobs:
           else
             python -m pytest tests/ -v -ra --junitxml="$report"
           fi
+
+      - name: Verify native Tk diagnostics and original JUnit (Windows Python 3.11)
+        if: always() && runner.os == 'Windows' && matrix.python-version == '3.11'
+        shell: bash
+        run: |
+          python "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" finish
 
       - name: Verify executed original regression tests
         if: github.event_name == 'pull_request' && github.head_ref == 'fix/ci-recovery-01'
@@ -323,3 +539,15 @@ jobs:
         run: |
           fakex version
           fakex generate -c 1 --no-preview
+
+      - name: Preserve original JUnit and native Tk diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fakex-ci-evidence-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            ${{ runner.temp }}/fakex-test-results.xml
+            ${{ runner.temp }}/fakex-tk-diagnostics/events.jsonl
+            ${{ runner.temp }}/fakex-tk-diagnostics/fakex_tk_diag_observer.py
+          if-no-files-found: warn
+          retention-days: 30
