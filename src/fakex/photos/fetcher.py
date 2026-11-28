@@ -17,6 +17,7 @@ MAX_PHOTO_PIXELS = 16_000_000
 DEFAULT_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
     "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+    "Accept-Encoding": "identity",
 }
 
 
@@ -65,6 +66,9 @@ def _check_response(response: httpx.Response) -> None:
     response.raise_for_status()
     if response.status_code != 200:
         raise ValueError("Expected complete photo response")
+    # Prevent HTTP decompression before the bounded image buffer receives bytes.
+    if response.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity"):
+        raise ValueError("Unsupported photo content encoding")
     length = response.headers.get("content-length")
     if length is not None and int(length) > MAX_PHOTO_BYTES:
         raise ValueError("Photo response exceeds byte limit")

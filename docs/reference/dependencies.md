@@ -45,3 +45,8 @@ Canonical package metadata declares `pydantic[email]>=2.0.0`: the email extra su
 ## DEP-01 development constraints
 
 From the repository root in a clean virtual environment, `python -m pip install -r requirements.txt` delegates to the same editable development extra as `python -m pip install -e ".[dev]"`. For the accepted CI-version resolution on Python 3.10–3.12 and Linux/Windows/macOS, use `python -m pip install -c constraints-ci.txt -r requirements.txt` (or `python -m pip install -c constraints-ci.txt -e ".[dev]"`). CI explicitly uses observed pip 26.3 and verifies both paths independently. Public installation from package metadata is not pinned to CI constraints. Constraints are version pins, not an artifact hash lock or build-backend lock; unsupported environments are outside this CI evidence. Mimesis is not a declared extra. The current phase does not independently audit transitive licenses or certify security; historical license claims are not a new acceptance.
+
+
+## FINAL-HARDEN-01 candidate build and security controls
+
+`constraints-build.txt` adds explicit build-backend/frontend and qualification-tool version constraints; pip's build-constraint option is used for isolated builds. Runtime dependency metadata and accepted CI runtime pins are unchanged. Build and audit tooling is isolated from application installs, resolved inventories retained, and security scans cover actual installed third-party dependencies. This is a version-constrained build, not a complete hash lock or a guarantee of zero future advisories. Qualification is pending.

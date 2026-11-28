@@ -10,7 +10,7 @@ We actively support and release security fixes for the current stable minor and 
 
 | Version | Supported | Notes |
 | :--- | :---: | :--- |
-| `0.2.x` | ✅ Yes | Current Stable Production Release |
+| `0.2.x` | ✅ Yes | Current development series; release readiness requires qualification |
 | `0.1.x` | ⚠️ Limited | Critical Security Backports Only |
 | `< 0.1.0` | ❌ No | End of Life |
 
@@ -20,7 +20,7 @@ We actively support and release security fixes for the current stable minor and 
 
 Fakex is designed strictly as a test-data generator for software development, QA testing, and database seeding. 
 - All generated names, telephone series, street addresses, and biographical texts are **100% synthetically constructed mock fixtures**.
-- Fakex does not scrape, store, or redistribute real individuals' personal identifiable information (PII).
+- Text fields are generated test fixtures and may coincidentally match real details. Optional external photo providers can return real portraits and receive network requests; use photo_source=none for offline synthetic-only fixtures. Review provider terms and applicable privacy requirements. No guarantee of anonymity or regulatory compliance is implied.
 - If you discover any algorithm pattern that inadvertently generates confidential or sensitive data patterns, please report it immediately via the private disclosure protocol below.
 
 ---
@@ -49,3 +49,8 @@ If you discover a security vulnerability in Fakex, please report it responsibly 
 - **Resolution & Release:** We will work to release a patch promptly and coordinate a responsible disclosure date with the reporter.
 
 Thank you for helping keep Fakex and the open-source developer ecosystem safe!
+
+
+## Qualification boundary
+
+Release acceptance requires audited installed dependencies, constrained builds, original regression coverage, and qualified artifact provenance. Historical intermittent Windows Tcl/Tk initialization failures have an accepted residual risk with underlying cause unknown; independent qualification passed. Report any new reproducible failures through the disclosure process.

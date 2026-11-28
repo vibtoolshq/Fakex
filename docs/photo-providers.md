@@ -86,3 +86,8 @@ Web automation tools like **Playwright**, **Selenium**, and **Cypress** require 
 ### Runtime boundaries (FINAL-FIX-01 candidate)
 
 Age endpoints saturate to 0–120. Offline seed reproducibility applies to generated fields with the same locale, dependency versions and date, not UUIDs or external photos. Locale region determines country; unrecognized regions are labelled Unknown. SQLite exports quote identifiers and roll back failed writes. Photo downloads reject invalid images, responses above 10 MiB and images above 16 million pixels. Cross-platform acceptance pending.
+
+
+### HTTP response resource boundary
+
+The downloader requests identity content encoding and rejects compressed HTTP transfer representations before decoding image content. Image formats themselves (JPEG, PNG, GIF, WebP, AVIF) remain supported subject to the existing 10 MiB and 16 million pixel limits and successful validation. Provider fallback remains available; network service availability is not guaranteed.

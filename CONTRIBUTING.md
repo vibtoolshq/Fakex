@@ -70,3 +70,8 @@ If you need guidance or have questions regarding architecture or scope, feel fre
 - **Email:** [support@vibtools.io](mailto:support@vibtools.io)
 - **Website:** [https://vib.tools/](https://vib.tools/)
 
+
+
+## Release gates
+
+Changes must pass canonical regression CI and the non-publishing production qualification checks. Do not publish from a tag push or ordinary PR. Explicit final qualification and separate release approval are required. Repository governance protections are verified as a release gate.
