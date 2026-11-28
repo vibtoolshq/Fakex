@@ -61,7 +61,6 @@ jobs:
           $env:FAKEX_INDEPENDENT_VERSION = $version
           foreach ($key in @('TCL_LIBRARY','TK_LIBRARY','PYTHONHOME','PYTHONPATH','pythonLocation','Python_ROOT_DIR','Python2_ROOT_DIR','Python3_ROOT_DIR')) {
             Remove-Item "Env:$key" -ErrorAction SilentlyContinue
-            "$key=" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           }
           & $exe -c "import os,sys,pathlib,tkinter; assert pathlib.Path(sys.base_prefix).resolve()==pathlib.Path(os.environ['FAKEX_INDEPENDENT_ROOT']).resolve(); assert sys.version.split()[0]==os.environ['FAKEX_INDEPENDENT_VERSION']; root=tkinter.Tk(); root.withdraw(); print('INDEPENDENT_INSTALL_PASS',sys.executable,sys.version,root.tk.call('info','patchlevel')); root.destroy()"
           if ($LASTEXITCODE -ne 0) { throw 'Independent native preflight failed' }
@@ -73,6 +72,7 @@ jobs:
       - name: Create clean candidate environment
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python - <<'PY'
           import os
           import pathlib
@@ -87,6 +87,7 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python - <<'PY'
           import os
           import subprocess
@@ -108,7 +109,9 @@ jobs:
           PY
 
       - name: Verify dependency integrity and clean import
+        shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python -m pip check
           python -m pip freeze
           python -c "import sys, fakex, email_validator; assert sys.prefix != sys.base_prefix; print('CLEAN_IMPORT_PASS', fakex.__version__)"
@@ -116,6 +119,7 @@ jobs:
       - name: Verify DEP-01 resolved dependency inventories
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python - <<'PY'
           import json
           import os
@@ -184,15 +188,93 @@ jobs:
           PY
 
       - name: Lint with ruff
+        shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           ruff --version
           ruff check --show-settings src/fakex/models.py
           ruff check src/ tests/
+
+      - name: Controlled native environment boundary A/B
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-independent-evidence"
+          child = root / "environment-ab.py"
+          child.write_text(r'''
+          import ctypes
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          mode = sys.argv[1]
+          base = Path(sys.base_prefix).resolve()
+          assert base == Path(os.environ["FAKEX_INDEPENDENT_ROOT"]).resolve()
+          assert sys.version.split()[0] == os.environ["FAKEX_INDEPENDENT_VERSION"]
+          kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+          kernel.GetEnvironmentVariableW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint]
+          kernel.GetEnvironmentVariableW.restype = ctypes.c_uint
+          kernel.SetEnvironmentVariableW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+          kernel.SetEnvironmentVariableW.restype = ctypes.c_int
+          states = {}
+          for key in ("TCL_LIBRARY", "TK_LIBRARY"):
+              assert kernel.SetEnvironmentVariableW(key, "" if mode == "empty" else None), key
+              ctypes.set_last_error(0)
+              size = kernel.GetEnvironmentVariableW(key, None, 0)
+              error = ctypes.get_last_error()
+              if mode == "empty":
+                  assert size == 1 or (size == 0 and error != 203), (key, size, error)
+              else:
+                  assert size == 0 and error == 203, (key, size, error)
+              states[key] = {"size": size, "winerror": error, "mode": mode}
+          import tkinter as tk
+          root = None
+          result = {"mode": mode, "executable": sys.executable, "base": str(base), "states": states}
+          try:
+              root = tk.Tk()
+              root.withdraw()
+              result["tcl_library"] = str(root.tk.call("info", "library"))
+              result["tk_library"] = str(root.tk.call("set", "tk_library"))
+              result["patchlevel"] = root.tk.call("info", "patchlevel")
+              assert Path(result["tcl_library"]).resolve() == base / "tcl" / "tcl8.6"
+              assert Path(result["tk_library"]).resolve() == base / "tcl" / "tk8.6"
+              result["status"] = "PASS"
+          except tk.TclError as exc:
+              result["status"] = "TCL_ERROR"
+              result["error"] = str(exc)
+          finally:
+              if root is not None:
+                  root.destroy()
+              print(json.dumps(result), flush=True)
+          '''.lstrip(), encoding="utf-8")
+          outcomes = {}
+          for mode in ("empty", "unset"):
+              result = subprocess.run([sys.executable, str(child), mode], capture_output=True,
+                                      text=True, encoding="utf-8", timeout=60)
+              (root / f"environment-{mode}.stdout.txt").write_text(result.stdout, encoding="utf-8")
+              (root / f"environment-{mode}.stderr.txt").write_text(result.stderr, encoding="utf-8")
+              print("ENVIRONMENT_AB_CHILD", mode, result.returncode, result.stdout, result.stderr, flush=True)
+              assert result.returncode == 0, (mode, result.returncode)
+              outcomes[mode] = json.loads(result.stdout.strip().splitlines()[-1])
+          (root / "environment-ab.json").write_text(json.dumps(outcomes, indent=2), encoding="utf-8")
+          assert outcomes["empty"]["status"] == "TCL_ERROR" and "init.tcl" in outcomes["empty"]["error"], outcomes
+          assert outcomes["unset"]["status"] == "PASS", outcomes
+          print("ENVIRONMENT_AB_CAUSAL_PASS", flush=True)
+          PY
 
       - name: Native Tk diagnostic probes (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           mkdir -p "$RUNNER_TEMP/fakex-tk-diagnostics"
           cat > "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" <<'PY'
           import hashlib
@@ -202,6 +284,14 @@ jobs:
           import sys
           from pathlib import Path
           
+          import ctypes
+          kernel_env = ctypes.WinDLL("kernel32", use_last_error=True)
+          kernel_env.GetEnvironmentVariableW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint]
+          kernel_env.GetEnvironmentVariableW.restype = ctypes.c_uint
+          for key in ("TCL_LIBRARY", "TK_LIBRARY", "PYTHONHOME"):
+              ctypes.set_last_error(0)
+              size = kernel_env.GetEnvironmentVariableW(key, None, 0)
+              assert size == 0 and ctypes.get_last_error() == 203, (key, size, ctypes.get_last_error())
           import pytest
           
           OUT = Path(__file__).resolve().parent
@@ -409,6 +499,7 @@ jobs:
       - name: Tk preflight and pytest collection
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           if [ "$RUNNER_OS" = "Linux" ]; then
             xvfb-run -a python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update_idletasks(); print('TK_PREFLIGHT_PASS', root.tk.call('info','patchlevel')); root.destroy()"
             xvfb-run -a python -m pytest tests/ --collect-only -q
@@ -421,12 +512,14 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python - <<'PY'
           import os
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"]) / "fakex-tk-diagnostics"
           assert (root / "fakex_tk_diag_observer.py").is_file()
-          old_path = os.environ.get("PYTHONPATH")
+          assert "PYTHONPATH" not in os.environ
+          old_path = None
           old_plugins = os.environ.get("PYTEST_PLUGINS")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
               out.write("PYTHONPATH=" + str(root) + (os.pathsep + old_path if old_path else "") + "\n")
@@ -436,6 +529,8 @@ jobs:
       - name: Run pytest test suite
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          # PYTHONPATH is intentionally the diagnostic observer only in this step.
           report="$RUNNER_TEMP/fakex-test-results.xml"
           if [ "$RUNNER_OS" = "Linux" ]; then
             xvfb-run -a python -m pytest tests/ -v -ra --junitxml="$report"
@@ -519,11 +614,13 @@ jobs:
         if: always() && runner.os == 'Windows'
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" finish
 
       - name: Verify full original and additive regression inventory
         shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           python - <<'PY'
           import os
           import xml.etree.ElementTree as ET
@@ -538,7 +635,9 @@ jobs:
           PY
 
       - name: Verify CLI functionality
+        shell: bash
         run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
           fakex version
           fakex generate -c 1 --no-preview
 
