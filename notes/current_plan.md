@@ -1,5 +1,18 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **CI-RECOVERY-01 — APPROVED 2026-11-28.** Isolated branch `fix/ci-recovery-01`; main `68f0c06723f917d5956111a843546139b5dc171d`, tree `a91af6acda1f6c3f2e49decded932dbe3ff72df3`; original tested application `a96ec40af7dea22258bb974f42e4c4fd00f045d0`. CI #46095554201: nine failures, 155 Ruff diagnostics/job, 48 static original tests. No release authority.
+
+## CI-RECOVERY-01 exact scope lock (S01–S07)
+
+- Mandatory: `pyproject.toml`, `.github/workflows/ci.yml` (lint contract, confirmed email extra, real Tk prerequisites, collection/import/CLI).
+- Conditional diagnostics only: `src/fakex/__init__.py`, `engine.py`, `async_engine.py`, `models.py`, `cli/app.py`, `cli/display.py`, `gui.py`, `exporters/__init__.py`, `exporters/json_exporter.py`, `exporters/csv_exporter.py`, `exporters/sqlite_exporter.py`, `locales/__init__.py`, `locales/base.py`, `locales/bd.py`, `locales/in_locale.py`, `locales/gb.py`, `locales/registry.py`, `photos/cropper.py`, `photos/fetcher.py`, `photos/providers.py` (all relative to src/fakex); `tests/gui_app.py`, `tests/test_edge_cases.py`, `tests/test_engine.py`, `tests/test_exporters.py`, `tests/test_locales.py`, `tests/test_models.py`, `tests/test_photos.py`. BL-03 scoped dialog mocks/Tk cleanup, optional added email regression in test_models.py. Preserve original 48 tests/assertions, public contracts, UI/UX and all behavior.
+- Documentation only: `notes/current_plan.md`, `notes/dev_log.md`, `notes/phase_execution_tracker.md`, `notes/baseline_freeze.md`, `notes/MANIFEST.md`, `project/codebase_deep_dive.md`, `project/changelog_and_phases.md`, `docs/reference/dependencies.md`, `docs/getting-started/requirements.md`, `docs/development/testing.md`, `docs/development/local-setup.md`. All other files read-only (including requirements.txt, release workflow). BL-04–10 deferred.
+- S01 verify exact baseline; S02 identify lint contract and diagnose all original findings; S03 reproduce clean import/collection, declare email extra if confirmed; S04 reproduce Tk prerequisites and isolate mocks; S05 exact patch/test assertion review; S06 exactly one PR-triggered 3 OS × 3 Python CI run, baseline probes isolated within it if necessary; S07 audit terminal evidence, document actual results, STOP. No retries or application patches after CI. No personal-PC builds/heavy tests, GitLab writes, main merge, tag, release, publish, deploy, version bump, unsafe bulk fixes or blanket suppression.
+- Acceptance G01–G15: exact baseline, scope integrity, clean installation/pip check/import, zero unresolved lint, all 48 original tests collected and passed (432 executions total minimum), all five Tk tests per job, email validation preserved, CLI smoke, original assertions intact, exact tested SHA/tree and logs, synchronized docs, final candidate audit. Failure or missing baseline reproduction => BLOCKED/FAILED, preserve evidence and STOP; no merge authorization. No production acceptance.
+- Rollback: leave canonical main unchanged; preserve candidate branch and PR evidence. Only user-approved separate recovery/merge may follow.
+
+---
+
 > **CURRENT BASELINE OVERRIDE — 2026-11-28 (BASELINE-01):** Read [baseline_freeze.md](baseline_freeze.md) before implementation. Canonical repo is GitHub `vibtoolshq/Fakex` main. Audited source SHA `a96ec40af7dea22258bb974f42e4c4fd00f045d0`. Existing CI [#46095554201](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201): 9/9 jobs failed lint; pytest/CLI skipped. Historical completed phases and 48/48 local claims below are not current runtime acceptance. Next proposed phase: **CI-RECOVERY-01**, awaiting exact scope approval. No release authorization.
 
 
