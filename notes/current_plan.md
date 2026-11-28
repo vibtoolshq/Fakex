@@ -269,3 +269,8 @@ This document tracks active engineering objectives, priority tasks, and the deve
 - [x] Company author entity (`Vib Tools`) in `pyproject.toml`.
 - [x] Open-source community files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `CHANGELOG.md`, and `.github/` templates.
 - [x] Complete forensic codebase audit and baseline freeze documents.
+
+
+## FINAL-FIX-01 — consolidated remediation continuation (user authorized)
+
+Proceed with independent BL-05–08 and proven GUI lifecycle defects despite unresolved historical native Tk RCA; retain BL-04 integration as an open release gate until justified by evidence. Same branch and exact previously approved write scope. No new diagnostic-only rerun. One consolidated candidate PR CI, at most the previously authorized evidence-based correction; no merge if mandatory gate unresolved. Preserve original tests and actual GUI roots; no test suppression. Candidate changes: saturating age clamp in sync/async/GUI, SQLite identifier quoting and transactional DDL, bounded streamed and decoded photos, locale region mapping/seed contract, main-thread GUI callback queue and cancellation on destroy. Extend existing CI observer across Windows 3.10–3.12 and enforce original and additive JUnit inventory. Historical constructor-time native script-load failure is not proven caused by GUI lifecycle. Record exact evidence; no production GO while unresolved.
