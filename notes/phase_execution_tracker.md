@@ -1,5 +1,7 @@
 # Phase Execution & Completion Tracker: Stage 5 Hardening
 
+> **BASELINE-02 — CURRENT AUTHORITATIVE FREEZE (2026-11-28, Asia/Dhaka).** CI-RECOVERY-01 COMPLETE on canonical main; development CI baseline GREEN, production NO-GO. Tested merge SHA `0468c70bafb0fbf7fe0ae68a47f9daba385a9d61`, tree `a13c36f47ee942188c55b2c54e85af7b3b5bc3be`; accepted main CI [#46099618052](https://github.com/vibtoolshq/Fakex/actions/runs/46099618052) SUCCESS, 9/9 jobs, 459/459 regressions, zero Ruff diagnostics. [Closure](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232595986). This documentation-only successor preserves tested source/test/workflow/dependency identity; its own commit/tree are determined from Git after commit, not a separately tested SHA. All earlier RED/PENDING labels below are historical and superseded. BL-04–10 remain open; next phase requires separate scope approval.
+
 > **CURRENT BASELINE OVERRIDE — 2026-11-28 (BASELINE-01):** Read [baseline_freeze.md](baseline_freeze.md) before implementation. Canonical repo is GitHub `vibtoolshq/Fakex` main. Audited source SHA `a96ec40af7dea22258bb974f42e4c4fd00f045d0`. Existing CI [#46095554201](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201): 9/9 jobs failed lint; pytest/CLI skipped. Historical completed phases and 48/48 local claims below are not current runtime acceptance. Next proposed phase: **CI-RECOVERY-01**, awaiting exact scope approval. No release authorization.
 
 

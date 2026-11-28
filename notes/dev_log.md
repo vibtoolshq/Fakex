@@ -805,3 +805,20 @@ Previous CI #46098267931: 441/441 regression executions and zero lint, but all t
 ## 2026-11-28 — CI-RECOVERY-01-A02-A01 (acceptance pending)
 
 Prior CI #46098762863 failed all nine jobs at the same I001 diagnostic in display.py:3:1. Ruff requested exactly one extra blank line before _EncodingSafeStream. Scope recorded before the edit; exact reverse replacement reproduces the prior source. No runtime logic or tests changed. Isolated agent preflight: Ruff executable/module unavailable and package index query returned no matching distribution; exact Ruff preflight NOT RUN. One existing PR CI required; stop on failure. Historical A01 evidence preserved, not reused as current acceptance.
+
+
+---
+
+## 2026-11-28 — BASELINE-02 documentation freeze
+
+## BASELINE-02 verified freeze — CI-RECOVERY-01 closed
+
+- Canonical GitHub main tested merge: `0468c70bafb0fbf7fe0ae68a47f9daba385a9d61`, tree `a13c36f47ee942188c55b2c54e85af7b3b5bc3be` (130 entries, 110 tracked files). Accepted PR head `6d5bc9a09ece087b0036f34f3f6aa3fcfcfe642c` has identical tree. PR #1 closed/merged; five candidate commits preserved; development branch retained.
+- Exact accepted immutable paths: src `7eba3832271f406e08c3bc8afb88094fc726b655`, tests `255ed163a3a72f7fec3e408d8b88e5a0812e00d7`, .github `79f5bbe09040f407fb32f6bd35d53976f5f6598d`, pyproject `ae59a92c429ced0f0def22ec44f70206357dba1d`, requirements `86dd556b7a84739c696122c2c27f08dafbaa9098`. Version 0.2.1 unchanged.
+- PR CI #46099043989 and main CI #46099618052 both SUCCESS attempt 1: nine OS/Python jobs each, 51 cases/job, 459/459 per run (432 original + 9 email + 18 encoding; 45 GUI included), 18/18 real CLI commands, zero skipped/failed regression cases and zero lint. PR-only original reproduction/AST/JUnit verification PASS on PR, conditionally skipped on main. Main raw logs independently inspected during merge acceptance; metadata reverified for this freeze. No fresh CI required.
+- Historical CI: #46095554201 original 155 Ruff diagnostics/job; #46097786256 one I001/job; #46098267931 441/441 tests PASS, 3 Windows CLI cp1252 failures; #46098762863 one I001/job; #46099043989 candidate PASS; #46099618052 main PASS. Historical failures preserved. Original missing email-validator and controlled headless Tk failure reproduced. Windows legacy encoding output fallback and UTF-8 preservation verified.
+- BL-01, BL-02, BL-03, BL-11 CLOSED (scoped CI acceptance, merged). BL-04 dependency parity, BL-05 age boundary, BL-06 SQLite identifier/transaction, BL-07 photo download ceiling/resilience, BL-08 locale/seed contract, BL-09 docs manifest, BL-10 governance/security/release remain OPEN/deferred. Production NO-GO; distribution build/security/live external providers/production deployment not accepted.
+- Scope approved for baseline freeze: existing notes/baseline_freeze.md, current_plan.md, dev_log.md, phase_execution_tracker.md, MANIFEST.md only. No application/test/workflow/dependency edit, new file, GitLab change, release, tag, deployment, version bump or new CI. GitLab historical main `a96ec40af7dea22258bb974f42e4c4fd00f045d0` unchanged. Use exact post-freeze Git HEAD/tree for next planning; independently verify before changes. Google Drive memory sync separate from Git commit; do not claim verified until remote read-back.
+
+---
+

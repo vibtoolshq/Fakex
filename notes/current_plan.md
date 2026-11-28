@@ -1,5 +1,7 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **BASELINE-02 — CURRENT AUTHORITATIVE FREEZE (2026-11-28, Asia/Dhaka).** CI-RECOVERY-01 COMPLETE on canonical main; development CI baseline GREEN, production NO-GO. Tested merge SHA `0468c70bafb0fbf7fe0ae68a47f9daba385a9d61`, tree `a13c36f47ee942188c55b2c54e85af7b3b5bc3be`; accepted main CI [#46099618052](https://github.com/vibtoolshq/Fakex/actions/runs/46099618052) SUCCESS, 9/9 jobs, 459/459 regressions, zero Ruff diagnostics. [Closure](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232595986). This documentation-only successor preserves tested source/test/workflow/dependency identity; its own commit/tree are determined from Git after commit, not a separately tested SHA. All earlier RED/PENDING labels below are historical and superseded. BL-04–10 remain open; next phase requires separate scope approval.
+
 > **CI-RECOVERY-01-A02-A01 — APPROVED 2026-11-28.** Canonical main `68f0c06723f917d5956111a843546139b5dc171d`; existing PR #1 / fix/ci-recovery-01; candidate `fb5f3f5f1233323084a221efcf54d683fd0a90dc`, tree `29889fca9c56980a33dbd311e2e98cc103e43d0d`. Previous CI #46098762863 terminal FAILURE: one I001 at display.py:3:1 in all nine jobs, clean install/pip check/import 9/9 PASS, runtime gates skipped. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232474628).
 
 ## A02-A01 exact scope lock
