@@ -1,0 +1,657 @@
+name: FINAL-FIX-01 Independent Windows qualification
+
+"on":
+  push:
+    branches: ["fix/final-fix-01"]
+    paths: [".github/workflows/final-fix-diagnostics.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }} / Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Provision independent signed CPython runtime
+        shell: pwsh
+        env:
+          PY_MINOR: ${{ matrix.python-version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $versions = @{ '3.10' = '3.10.11'; '3.11' = '3.11.9'; '3.12' = '3.12.10' }
+          $version = $versions[$env:PY_MINOR]
+          if (-not $version) { throw 'Unexpected Python version' }
+          $target = Join-Path $env:RUNNER_TEMP "fakex-independent-python-$version"
+          $evidence = Join-Path $env:RUNNER_TEMP 'fakex-independent-evidence'
+          New-Item -ItemType Directory -Path $evidence | Out-Null
+          if (Test-Path $target) { throw 'Independent runtime target already exists' }
+          $installer = Join-Path $env:RUNNER_TEMP "python-$version-amd64.exe"
+          $url = "https://www.python.org/ftp/python/$version/python-$version-amd64.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          $sha = (Get-FileHash -Algorithm SHA256 -Path $installer).Hash
+          $metadata = [ordered]@{ url=$url; version=$version; target=$target; sha256=$sha; signature=[string]$signature.Status; signer=$signature.SignerCertificate.Subject }
+          $metadata | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $evidence 'installer.json')
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') { throw 'Installer signature/publisher verification failed' }
+          $args = @('/quiet', '/norestart', '/log', ('"' + (Join-Path $evidence 'install.log') + '"'), 'InstallAllUsers=0', ('TargetDir="' + $target + '"'), 'Include_tcltk=1', 'Include_pip=1', 'Include_launcher=0', 'Include_test=0', 'Include_doc=0', 'Include_dev=0', 'Shortcuts=0', 'AssociateFiles=0', 'PrependPath=0', 'CompileAll=0')
+          $process = Start-Process -FilePath $installer -ArgumentList $args -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Independent CPython installer exit $($process.ExitCode)" }
+          $exe = Join-Path $target 'python.exe'
+          if (-not (Test-Path $exe)) { throw 'Independent Python executable missing' }
+          $env:FAKEX_INDEPENDENT_ROOT = $target
+          $env:FAKEX_INDEPENDENT_VERSION = $version
+          foreach ($key in @('TCL_LIBRARY','TK_LIBRARY','PYTHONHOME','PYTHONPATH','pythonLocation','Python_ROOT_DIR','Python2_ROOT_DIR','Python3_ROOT_DIR')) {
+            Remove-Item "Env:$key" -ErrorAction SilentlyContinue
+          }
+          & $exe -c "import os,sys,pathlib,tkinter; assert pathlib.Path(sys.base_prefix).resolve()==pathlib.Path(os.environ['FAKEX_INDEPENDENT_ROOT']).resolve(); assert sys.version.split()[0]==os.environ['FAKEX_INDEPENDENT_VERSION']; root=tkinter.Tk(); root.withdraw(); print('INDEPENDENT_INSTALL_PASS',sys.executable,sys.version,root.tk.call('info','patchlevel')); root.destroy()"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent native preflight failed' }
+          "FAKEX_INDEPENDENT_ROOT=$target" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "FAKEX_INDEPENDENT_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $target | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          (Join-Path $target 'Scripts') | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Create clean candidate environment
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import os
+          import pathlib
+          import venv
+          root = pathlib.Path(os.environ["RUNNER_TEMP"]) / "fakex-candidate-venv"
+          venv.create(root, with_pip=True, clear=False)
+          scripts = root / ("Scripts" if os.name == "nt" else "bin")
+          with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as out:
+              out.write(str(scripts) + "\n")
+          PY
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          import venv
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-requirements-venv"
+          assert not root.exists(), root
+          venv.create(root, with_pip=True)
+          alternative = root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          for executable, args in (
+              (sys.executable, ["-e", ".[dev]"]),
+              (str(alternative), ["-r", "requirements.txt"]),
+          ):
+              subprocess.check_call([executable, "-m", "pip", "install", "--upgrade", "pip==26.3"])
+              subprocess.check_call([executable, "-m", "pip", "install", "-c", "constraints-ci.txt", *args])
+          print("DEP01_BOTH_INSTALL_PATHS_PASS")
+          PY
+
+      - name: Verify dependency integrity and clean import
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python -m pip check
+          python -m pip freeze
+          python -c "import sys, fakex, email_validator; assert sys.prefix != sys.base_prefix; print('CLEAN_IMPORT_PASS', fakex.__version__)"
+
+      - name: Verify DEP-01 resolved dependency inventories
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          from packaging.requirements import Requirement
+          from packaging.utils import canonicalize_name
+
+          assert sys.version_info[:2] in {(3, 10), (3, 11), (3, 12)}
+          assert sys.platform in {"linux", "win32", "darwin"}
+          expected = {}
+          for line in Path("constraints-ci.txt").read_text(encoding="utf-8").splitlines():
+              if not line.strip() or line.lstrip().startswith("#"):
+                  continue
+              requirement = Requirement(line)
+              if requirement.marker and not requirement.marker.evaluate():
+                  continue
+              name = canonicalize_name(requirement.name)
+              pins = list(requirement.specifier)
+              assert len(pins) == 1 and pins[0].operator == "==", line
+              assert name not in expected, name
+              expected[name] = pins[0].version
+
+          expected_count = 28 + (3 if sys.version_info[:2] == (3, 10) else 0) + (2 if sys.platform == "win32" else 0)
+          assert len(expected) == expected_count, (len(expected), expected_count)
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-requirements-venv"
+          alternative = root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          probe = (
+              "import importlib.metadata as m, json, sys, fakex, email_validator; "
+              "from pathlib import Path; "
+              "assert sys.prefix != sys.base_prefix; "
+              "assert m.version('fakex') == '0.2.1' == fakex.__version__; "
+              "assert m.version('pip') == '26.3'; "
+              "assert Path(fakex.__file__).resolve().is_relative_to(Path.cwd() / 'src'); "
+              "assert json.loads(m.distribution('fakex').read_text('direct_url.json'))['dir_info']['editable']; "
+              "print('DEP01_EDITABLE_IMPORT_PASS', sys.prefix)"
+          )
+          inventories = []
+          for label, executable in (("canonical", sys.executable), ("requirements", str(alternative))):
+              subprocess.check_call([executable, "-m", "pip", "check"])
+              subprocess.check_call([executable, "-c", probe])
+              frozen = subprocess.check_output([executable, "-m", "pip", "freeze"], text=True, encoding="utf-8")
+              actual = {}
+              editable = []
+              for line in frozen.splitlines():
+                  if line.startswith("-e "):
+                      editable.append(line)
+                  elif line and not line.startswith("#"):
+                      name, sep, version = line.partition("==")
+                      assert sep and version, ("unexpected freeze entry", line)
+                      name = canonicalize_name(name)
+                      assert name not in actual, ("duplicate package", name)
+                      actual[name] = version
+              assert len(editable) == 1, (label, editable)
+              print("DEP01_INVENTORY", label, json.dumps(actual, sort_keys=True))
+              missing = sorted(expected.keys() - actual.keys())
+              unexpected = sorted(actual.keys() - expected.keys())
+              changed = {name: (expected[name], actual[name]) for name in expected.keys() & actual.keys() if expected[name] != actual[name]}
+              assert not (missing or unexpected or changed), (label, missing, unexpected, changed)
+              inventories.append(actual)
+              print("DEP01_EXPECTED_INVENTORY_PASS", label, len(actual))
+          assert inventories[0] == inventories[1]
+          print("DEP01_INSTALL_PATH_PARITY_PASS", len(expected))
+          PY
+
+      - name: Lint with ruff
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          ruff --version
+          ruff check --show-settings src/fakex/models.py
+          ruff check src/ tests/
+
+      - name: Controlled native environment boundary A/B
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-independent-evidence"
+          child = root / "environment-ab.py"
+          child.write_text(r'''
+          import ctypes
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          mode = sys.argv[1]
+          base = Path(sys.base_prefix).resolve()
+          assert base == Path(os.environ["FAKEX_INDEPENDENT_ROOT"]).resolve()
+          assert sys.version.split()[0] == os.environ["FAKEX_INDEPENDENT_VERSION"]
+          kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+          kernel.GetEnvironmentVariableW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint]
+          kernel.GetEnvironmentVariableW.restype = ctypes.c_uint
+          kernel.SetEnvironmentVariableW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+          kernel.SetEnvironmentVariableW.restype = ctypes.c_int
+          states = {}
+          for key in ("TCL_LIBRARY", "TK_LIBRARY"):
+              assert kernel.SetEnvironmentVariableW(key, "" if mode == "empty" else None), key
+              ctypes.set_last_error(0)
+              size = kernel.GetEnvironmentVariableW(key, None, 0)
+              error = ctypes.get_last_error()
+              if mode == "empty":
+                  assert size == 1 or (size == 0 and error != 203), (key, size, error)
+              else:
+                  assert size == 0 and error == 203, (key, size, error)
+              states[key] = {"size": size, "winerror": error, "mode": mode}
+          import tkinter as tk
+          root = None
+          result = {"mode": mode, "executable": sys.executable, "base": str(base), "states": states}
+          try:
+              root = tk.Tk()
+              root.withdraw()
+              result["tcl_library"] = str(root.tk.call("info", "library"))
+              result["tk_library"] = str(root.tk.call("set", "tk_library"))
+              result["patchlevel"] = root.tk.call("info", "patchlevel")
+              assert Path(result["tcl_library"]).resolve() == base / "tcl" / "tcl8.6"
+              assert Path(result["tk_library"]).resolve() == base / "tcl" / "tk8.6"
+              result["status"] = "PASS"
+          except tk.TclError as exc:
+              result["status"] = "TCL_ERROR"
+              result["error"] = str(exc)
+          finally:
+              if root is not None:
+                  root.destroy()
+              print(json.dumps(result), flush=True)
+          '''.lstrip(), encoding="utf-8")
+          outcomes = {}
+          for mode in ("empty", "unset"):
+              result = subprocess.run([sys.executable, str(child), mode], capture_output=True,
+                                      text=True, encoding="utf-8", timeout=60)
+              (root / f"environment-{mode}.stdout.txt").write_text(result.stdout, encoding="utf-8")
+              (root / f"environment-{mode}.stderr.txt").write_text(result.stderr, encoding="utf-8")
+              print("ENVIRONMENT_AB_CHILD", mode, result.returncode, result.stdout, result.stderr, flush=True)
+              assert result.returncode == 0, (mode, result.returncode)
+              outcomes[mode] = json.loads(result.stdout.strip().splitlines()[-1])
+          (root / "environment-ab.json").write_text(json.dumps(outcomes, indent=2), encoding="utf-8")
+          assert outcomes["empty"]["status"] == "TCL_ERROR" and "init.tcl" in outcomes["empty"]["error"], outcomes
+          assert outcomes["unset"]["status"] == "PASS", outcomes
+          print("ENVIRONMENT_AB_CAUSAL_PASS", flush=True)
+          PY
+
+      - name: Native Tk diagnostic probes (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          mkdir -p "$RUNNER_TEMP/fakex-tk-diagnostics"
+          cat > "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          
+          import ctypes
+          kernel_env = ctypes.WinDLL("kernel32", use_last_error=True)
+          kernel_env.GetEnvironmentVariableW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint]
+          kernel_env.GetEnvironmentVariableW.restype = ctypes.c_uint
+          for key in ("TCL_LIBRARY", "TK_LIBRARY", "PYTHONHOME"):
+              ctypes.set_last_error(0)
+              size = kernel_env.GetEnvironmentVariableW(key, None, 0)
+              assert size == 0 and ctypes.get_last_error() == 203, (key, size, ctypes.get_last_error())
+          import pytest
+          
+          OUT = Path(__file__).resolve().parent
+          BASE = Path(sys.base_prefix)
+          assert BASE.resolve() == Path(os.environ["FAKEX_INDEPENDENT_ROOT"]).resolve(), BASE
+          assert sys.version.split()[0] == os.environ["FAKEX_INDEPENDENT_VERSION"], sys.version
+          TCL = BASE / "tcl" / "tcl8.6"
+          TK = BASE / "tcl" / "tk8.6"
+          FILES = (
+              TCL / "init.tcl",
+              TCL / "auto.tcl",
+              TK / "tk.tcl",
+              TK / "ttk" / "ttk.tcl",
+              TK / "ttk" / "scrollbar.tcl",
+              BASE / "DLLs" / "_tkinter.pyd",
+              BASE / "DLLs" / "tcl86t.dll",
+              BASE / "DLLs" / "tk86t.dll",
+          )
+          GUI = {
+              "test_crit_02_gui_error_recovery_helper",
+              "test_gui_cross_platform_opener",
+              "test_gui_update_persona_ui_and_tree_sync",
+              "test_gui_crop_circle_controls_exist",
+              "test_gui_quick_export_warning_when_no_persona",
+          }
+          
+          
+          def record(event, **data):
+              row = {"event": event, "pid": os.getpid(), **data}
+              payload = json.dumps(row, sort_keys=True, ensure_ascii=True)
+              with (OUT / "events.jsonl").open("a", encoding="utf-8") as stream:
+                  stream.write(payload + "\n")
+              print("TK_DIAG", payload, flush=True)
+          
+          
+          def snapshot(event, **data):
+              rows = {}
+              for path in FILES:
+                  try:
+                      before = path.stat()
+                      content = path.read_bytes()
+                      after = path.stat()
+                      rows[str(path)] = {
+                          "readable": True, "size": len(content),
+                          "sha256": hashlib.sha256(content).hexdigest(),
+                          "stable_read": before.st_size == after.st_size == len(content)
+                          and before.st_mtime_ns == after.st_mtime_ns,
+                          "mtime_ns": after.st_mtime_ns,
+                      }
+                  except OSError as exc:
+                      rows[str(path)] = {
+                          "readable": False, "error": str(exc),
+                          "errno": exc.errno, "winerror": getattr(exc, "winerror", None),
+                      }
+              record(event, files=rows, **data)
+              return all(row["readable"] and row["stable_read"] for row in rows.values())
+          
+          
+          def probe(kind):
+              import tkinter as tk
+          
+              record("runtime", kind=kind, executable=sys.executable,
+                     base_prefix=sys.base_prefix, prefix=sys.prefix,
+                     python=sys.version, tcl_binding=tk.TclVersion, tk_binding=tk.TkVersion,
+                     tkinter_file=tk.__file__,
+                     environment={key: os.environ.get(key) for key in (
+                         "TCL_LIBRARY", "TK_LIBRARY", "PYTHONHOME", "PYTHONPATH",
+                         "pythonLocation", "Python_ROOT_DIR", "ImageOS", "ImageVersion",
+                     )})
+              for iteration in range(1, 6):
+                  assert snapshot("probe_before", kind=kind, iteration=iteration)
+                  root = None
+                  try:
+                      if kind == "bare":
+                          root = tk.Tk()
+                      else:
+                          from fakex.gui import FakexStudioApp
+          
+                          root = FakexStudioApp()
+                      root.withdraw()
+                      if kind == "bare":
+                          root.update_idletasks()
+                      tcl_library = root.tk.call("info", "library")
+                      tk_library = root.tk.call("set", "tk_library")
+                      record("probe_runtime", kind=kind, iteration=iteration,
+                             tcl_patchlevel=root.tk.call("info", "patchlevel"),
+                             tk_patchlevel=root.tk.call("package", "provide", "Tk"),
+                             tcl_library=str(tcl_library), tk_library=str(tk_library))
+                      assert Path(str(tcl_library)).resolve() == TCL.resolve(), tcl_library
+                      assert Path(str(tk_library)).resolve() == TK.resolve(), tk_library
+                      import ctypes
+                      kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+                      kernel.GetModuleHandleW.argtypes = [ctypes.c_wchar_p]
+                      kernel.GetModuleHandleW.restype = ctypes.c_void_p
+                      kernel.GetModuleFileNameW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint]
+                      kernel.GetModuleFileNameW.restype = ctypes.c_uint
+                      loaded = {}
+                      for name in ("_tkinter.pyd", "tcl86t.dll", "tk86t.dll"):
+                          handle = kernel.GetModuleHandleW(name)
+                          assert handle, name
+                          path = ctypes.create_unicode_buffer(32768)
+                          assert kernel.GetModuleFileNameW(handle, path, len(path)), name
+                          actual = Path(path.value).resolve()
+                          assert actual == (BASE / "DLLs" / name).resolve(), (name, actual)
+                          loaded[name] = str(actual)
+                      record("independent_loaded_modules", kind=kind, iteration=iteration, modules=loaded)
+                  except BaseException as exc:
+                      snapshot("probe_failure", kind=kind, iteration=iteration,
+                               error=repr(exc))
+                      raise
+                  finally:
+                      if root is not None:
+                          root.destroy()
+                      snapshot("probe_after", kind=kind, iteration=iteration)
+                  record("probe_pass", kind=kind, iteration=iteration)
+          
+          
+          @pytest.hookimpl(hookwrapper=True)
+          def pytest_runtest_protocol(item, nextitem):
+              observed = item.name in GUI and item.nodeid.startswith("tests/test_edge_cases.py::")
+              if observed:
+                  snapshot("test_before", nodeid=item.nodeid)
+              yield
+              if observed:
+                  snapshot("test_after", nodeid=item.nodeid)
+          
+          
+          @pytest.hookimpl(hookwrapper=True)
+          def pytest_runtest_makereport(item, call):
+              outcome = yield
+              report = outcome.get_result()
+              if report.failed:
+                  snapshot("test_failure", nodeid=item.nodeid, phase=report.when,
+                           error=report.longreprtext)
+          
+          
+          def finish():
+              import xml.etree.ElementTree as ET
+          
+              snapshot("final")
+              rows = [json.loads(line) for line in (OUT / "events.jsonl").read_text(
+                  encoding="utf-8").splitlines()]
+              errors = []
+              hashes = {}
+              for row in rows:
+                  for name, info in row.get("files", {}).items():
+                      if not info["readable"] or not info.get("stable_read"):
+                          errors.append((row["event"], name, info))
+                          continue
+                      hashes.setdefault(name, set()).add(info["sha256"])
+              errors.extend(("hash_changed", name, sorted(values))
+                            for name, values in hashes.items() if len(values) != 1)
+              if len(hashes) != len(FILES):
+                  errors.append(("incomplete_native_inventory", len(hashes)))
+              expected = {(kind, i) for kind in ("bare", "app") for i in range(1, 6)}
+              observed = [(r["kind"], r["iteration"]) for r in rows if r["event"] == "probe_pass"]
+              if len(observed) != 10 or set(observed) != expected:
+                  errors.append(("incomplete_probes", observed))
+              for event in ("test_before", "test_after"):
+                  names = [r["nodeid"].split("::")[-1] for r in rows if r["event"] == event]
+                  if len(names) != 5 or set(names) != GUI:
+                      errors.append(("incomplete_gui_observation", event, names))
+              module_checks = [r for r in rows if r["event"] == "independent_loaded_modules"]
+              if len(module_checks) != 10:
+                  errors.append(("independent_module_checks", len(module_checks)))
+              failures = [r["event"] for r in rows if r["event"] in ("test_failure", "probe_failure")]
+              if failures:
+                  errors.append(("observed_failures", failures))
+              report = Path(os.environ["RUNNER_TEMP"]) / "fakex-test-results.xml"
+              if report.is_file():
+                  cases = list(ET.parse(report).iter("testcase"))
+                  bad = [c.attrib.get("name") for c in cases if any(
+                      c.find(tag) is not None for tag in ("failure", "error", "skipped"))]
+                  record("junit", count=len(cases), nonpassing=bad)
+                  original = [c for c in cases if not c.attrib['classname'].endswith('test_final_fix')]
+                  if len(original) != 51 or len(cases) <= 51 or bad:
+                      errors.append(("junit_nonpassing", len(cases), bad))
+              else:
+                  errors.append(("junit_missing", str(report)))
+              record("qualification", errors=errors, native_files=len(hashes),
+                     probes=len(observed))
+              if errors:
+                  raise SystemExit("TK_DIAG_QUALIFICATION_FAIL")
+              print("TK_DIAG_QUALIFICATION_PASS", flush=True)
+          
+          
+          if __name__ == "__main__":
+              command = sys.argv[1]
+              if command == "run":
+                  assert snapshot("initial")
+                  work = OUT / "probe-work"
+                  work.mkdir()
+                  for kind in ("bare", "app"):
+                      subprocess.run([sys.executable, str(Path(__file__).resolve()), kind],
+                                     cwd=work, check=True, timeout=60)
+              elif command in ("bare", "app"):
+                  probe(command)
+              elif command == "finish":
+                  finish()
+              else:
+                  raise SystemExit("Unknown diagnostic command")
+          PY
+          python "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" run
+
+      - name: Tk preflight and pytest collection
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update_idletasks(); print('TK_PREFLIGHT_PASS', root.tk.call('info','patchlevel')); root.destroy()"
+            xvfb-run -a python -m pytest tests/ --collect-only -q
+          else
+            python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update_idletasks(); print('TK_PREFLIGHT_PASS', root.tk.call('info','patchlevel')); root.destroy()"
+            python -m pytest tests/ --collect-only -q
+          fi
+
+      - name: Enable read-only GUI test observer (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-tk-diagnostics"
+          assert (root / "fakex_tk_diag_observer.py").is_file()
+          assert "PYTHONPATH" not in os.environ
+          old_path = None
+          old_plugins = os.environ.get("PYTEST_PLUGINS")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+              out.write("PYTHONPATH=" + str(root) + (os.pathsep + old_path if old_path else "") + "\n")
+              out.write("PYTEST_PLUGINS=" + (old_plugins + "," if old_plugins else "") + "fakex_tk_diag_observer\n")
+          PY
+
+      - name: Run pytest test suite
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          # PYTHONPATH is intentionally the diagnostic observer only in this step.
+          report="$RUNNER_TEMP/fakex-test-results.xml"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a python -m pytest tests/ -v -ra --junitxml="$report"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+          from collections import Counter
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          parts = temp / "fakex-test-parts"
+          parts.mkdir()
+          command = [sys.executable, "-m", "pytest"]
+          collect = subprocess.run(
+              [*command, "tests/", "--collect-only", "-q"],
+              check=True, capture_output=True, text=True, encoding="utf-8",
+              env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+          )
+          nodes = [line.strip().replace("\\", "/") for line in collect.stdout.splitlines()
+                   if "::" in line and line.strip().replace("\\", "/").startswith("tests/")]
+          assert len(nodes) == 62 and len(set(nodes)) == 62, nodes
+          gui = {
+              "test_crit_02_gui_error_recovery_helper",
+              "test_gui_cross_platform_opener",
+              "test_gui_update_persona_ui_and_tree_sync",
+              "test_gui_crop_circle_controls_exist",
+              "test_gui_quick_export_warning_when_no_persona",
+              "test_gui_close_cancels_owner_callbacks",
+          }
+          groups = []
+          pending = []
+          isolated = []
+          for node in nodes:
+              if node.rsplit("::", 1)[-1] in gui:
+                  if pending:
+                      groups.append(pending)
+                      pending = []
+                  groups.append([node])
+                  isolated.append(node.rsplit("::", 1)[-1])
+              else:
+                  pending.append(node)
+          if pending:
+              groups.append(pending)
+          assert len(isolated) == len(gui) and set(isolated) == gui, isolated
+          assert [node for group in groups for node in group] == nodes
+          (parts / "collection-plan.json").write_text(json.dumps(groups, indent=2), encoding="utf-8")
+          merged = ET.Element("testsuites")
+          failures = []
+          for number, group in enumerate(groups):
+              path = parts / f"group-{number:02d}.xml"
+              print("FINAL_FIX_PROCESS_GROUP", number, len(group), group, flush=True)
+              result = subprocess.run([*command, "-v", "-ra", f"--junitxml={path}", *group], check=False)
+              if result.returncode:
+                  failures.append((number, result.returncode))
+              if not path.is_file():
+                  failures.append((number, "missing junit"))
+                  continue
+              root = ET.parse(path).getroot()
+              merged.extend([root] if root.tag == "testsuite" else list(root.findall("testsuite")))
+          ET.ElementTree(merged).write(temp / "fakex-test-results.xml", encoding="utf-8", xml_declaration=True)
+          def key(node):
+              module, name = node.split("::", 1)
+              return Path(module).stem, name
+          actual = Counter((case.attrib["classname"].rsplit(".", 1)[-1], case.attrib["name"])
+                           for case in merged.iter("testcase"))
+          expected = Counter(key(node) for node in nodes)
+          assert actual == expected, {"missing": list((expected - actual).elements()),
+                                      "unexpected": list((actual - expected).elements())}
+          print("FINAL_FIX_EXACT_COLLECTION", len(nodes), "ISOLATED_GUI", len(isolated), flush=True)
+          assert not failures, failures
+          PY
+          else
+            python -m pytest tests/ -v -ra --junitxml="$report"
+          fi
+
+      - name: Verify native Tk diagnostics and original JUnit (Windows)
+        if: always() && runner.os == 'Windows'
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" finish
+
+      - name: Verify full original and additive regression inventory
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          report = Path(os.environ["RUNNER_TEMP"]) / "fakex-test-results.xml"
+          cases = list(ET.parse(report).iter("testcase"))
+          original = [c for c in cases if not c.attrib["classname"].endswith("test_final_fix")]
+          assert len(original) == 51, len(original)
+          assert len(cases) > 51, len(cases)
+          assert not any(c.find(tag) is not None for c in cases for tag in ("failure", "error", "skipped"))
+          print("FINAL_FIX_REGRESSION_PASS", len(original), len(cases) - len(original))
+          PY
+
+      - name: Verify CLI functionality
+        shell: bash
+        run: |
+          unset TCL_LIBRARY TK_LIBRARY PYTHONHOME PYTHONPATH pythonLocation Python_ROOT_DIR Python2_ROOT_DIR Python3_ROOT_DIR
+          fakex version
+          fakex generate -c 1 --no-preview
+
+      - name: Preserve original JUnit and native Tk diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fakex-independent-evidence-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: |
+            ${{ runner.temp }}/fakex-test-results.xml
+            ${{ runner.temp }}/fakex-tk-diagnostics/events.jsonl
+            ${{ runner.temp }}/fakex-tk-diagnostics/fakex_tk_diag_observer.py
+            ${{ runner.temp }}/fakex-test-parts/*.xml
+            ${{ runner.temp }}/fakex-test-parts/collection-plan.json
+            ${{ runner.temp }}/fakex-independent-evidence/**
+          if-no-files-found: error
+          retention-days: 30

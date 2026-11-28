@@ -274,8 +274,8 @@ jobs:
           print("ORIGINAL_TEST_INTEGRITY_PASS", len(expected))
           PY
 
-      - name: Native Tk diagnostic probes (Windows Python 3.11)
-        if: runner.os == 'Windows' && matrix.python-version == '3.11'
+      - name: Native Tk diagnostic probes (Windows)
+        if: runner.os == 'Windows'
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/fakex-tk-diagnostics"
@@ -295,6 +295,7 @@ jobs:
           TK = BASE / "tcl" / "tk8.6"
           FILES = (
               TCL / "init.tcl",
+              TCL / "auto.tcl",
               TK / "tk.tcl",
               TK / "ttk" / "ttk.tcl",
               TK / "ttk" / "scrollbar.tcl",
@@ -439,7 +440,8 @@ jobs:
                   bad = [c.attrib.get("name") for c in cases if any(
                       c.find(tag) is not None for tag in ("failure", "error", "skipped"))]
                   record("junit", count=len(cases), nonpassing=bad)
-                  if len(cases) != 51 or bad:
+                  original = [c for c in cases if not c.attrib['classname'].endswith('test_final_fix')]
+                  if len(original) != 51 or len(cases) <= 51 or bad:
                       errors.append(("junit_nonpassing", len(cases), bad))
               else:
                   errors.append(("junit_missing", str(report)))
@@ -479,8 +481,8 @@ jobs:
             python -m pytest tests/ --collect-only -q
           fi
 
-      - name: Enable read-only GUI test observer (Windows Python 3.11)
-        if: runner.os == 'Windows' && matrix.python-version == '3.11'
+      - name: Enable read-only GUI test observer (Windows)
+        if: runner.os == 'Windows'
         shell: bash
         run: |
           python - <<'PY'
@@ -501,12 +503,84 @@ jobs:
           report="$RUNNER_TEMP/fakex-test-results.xml"
           if [ "$RUNNER_OS" = "Linux" ]; then
             xvfb-run -a python -m pytest tests/ -v -ra --junitxml="$report"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+          from collections import Counter
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          parts = temp / "fakex-test-parts"
+          parts.mkdir()
+          command = [sys.executable, "-m", "pytest"]
+          collect = subprocess.run(
+              [*command, "tests/", "--collect-only", "-q"],
+              check=True, capture_output=True, text=True, encoding="utf-8",
+              env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+          )
+          nodes = [line.strip().replace("\\", "/") for line in collect.stdout.splitlines()
+                   if "::" in line and line.strip().replace("\\", "/").startswith("tests/")]
+          assert len(nodes) == 62 and len(set(nodes)) == 62, nodes
+          gui = {
+              "test_crit_02_gui_error_recovery_helper",
+              "test_gui_cross_platform_opener",
+              "test_gui_update_persona_ui_and_tree_sync",
+              "test_gui_crop_circle_controls_exist",
+              "test_gui_quick_export_warning_when_no_persona",
+              "test_gui_close_cancels_owner_callbacks",
+          }
+          groups = []
+          pending = []
+          isolated = []
+          for node in nodes:
+              if node.rsplit("::", 1)[-1] in gui:
+                  if pending:
+                      groups.append(pending)
+                      pending = []
+                  groups.append([node])
+                  isolated.append(node.rsplit("::", 1)[-1])
+              else:
+                  pending.append(node)
+          if pending:
+              groups.append(pending)
+          assert len(isolated) == len(gui) and set(isolated) == gui, isolated
+          assert [node for group in groups for node in group] == nodes
+          (parts / "collection-plan.json").write_text(json.dumps(groups, indent=2), encoding="utf-8")
+          merged = ET.Element("testsuites")
+          failures = []
+          for number, group in enumerate(groups):
+              path = parts / f"group-{number:02d}.xml"
+              print("FINAL_FIX_PROCESS_GROUP", number, len(group), group, flush=True)
+              result = subprocess.run([*command, "-v", "-ra", f"--junitxml={path}", *group], check=False)
+              if result.returncode:
+                  failures.append((number, result.returncode))
+              if not path.is_file():
+                  failures.append((number, "missing junit"))
+                  continue
+              root = ET.parse(path).getroot()
+              merged.extend([root] if root.tag == "testsuite" else list(root.findall("testsuite")))
+          ET.ElementTree(merged).write(temp / "fakex-test-results.xml", encoding="utf-8", xml_declaration=True)
+          def key(node):
+              module, name = node.split("::", 1)
+              return Path(module).stem, name
+          actual = Counter((case.attrib["classname"].rsplit(".", 1)[-1], case.attrib["name"])
+                           for case in merged.iter("testcase"))
+          expected = Counter(key(node) for node in nodes)
+          assert actual == expected, {"missing": list((expected - actual).elements()),
+                                      "unexpected": list((actual - expected).elements())}
+          print("FINAL_FIX_EXACT_COLLECTION", len(nodes), "ISOLATED_GUI", len(isolated), flush=True)
+          assert not failures, failures
+          PY
           else
             python -m pytest tests/ -v -ra --junitxml="$report"
           fi
 
-      - name: Verify native Tk diagnostics and original JUnit (Windows Python 3.11)
-        if: always() && runner.os == 'Windows' && matrix.python-version == '3.11'
+      - name: Verify native Tk diagnostics and original JUnit (Windows)
+        if: always() && runner.os == 'Windows'
         shell: bash
         run: |
           python "$RUNNER_TEMP/fakex-tk-diagnostics/fakex_tk_diag_observer.py" finish
@@ -535,6 +609,22 @@ jobs:
           print("ORIGINAL_REGRESSION_PASS", len(expected), "TOTAL_EXECUTED", len(cases), "SKIPPED", 0)
           PY
 
+      - name: Verify full original and additive regression inventory
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          report = Path(os.environ["RUNNER_TEMP"]) / "fakex-test-results.xml"
+          cases = list(ET.parse(report).iter("testcase"))
+          original = [c for c in cases if not c.attrib["classname"].endswith("test_final_fix")]
+          assert len(original) == 51, len(original)
+          assert len(cases) > 51, len(cases)
+          assert not any(c.find(tag) is not None for c in cases for tag in ("failure", "error", "skipped"))
+          print("FINAL_FIX_REGRESSION_PASS", len(original), len(cases) - len(original))
+          PY
+
       - name: Verify CLI functionality
         run: |
           fakex version
@@ -549,5 +639,7 @@ jobs:
             ${{ runner.temp }}/fakex-test-results.xml
             ${{ runner.temp }}/fakex-tk-diagnostics/events.jsonl
             ${{ runner.temp }}/fakex-tk-diagnostics/fakex_tk_diag_observer.py
+            ${{ runner.temp }}/fakex-test-parts/*.xml
+            ${{ runner.temp }}/fakex-test-parts/collection-plan.json
           if-no-files-found: warn
           retention-days: 30

@@ -88,3 +88,8 @@ print(f"India: {in_user.full_name} ({in_user.address.city}, PIN: {in_user.addres
 uk_user = fakex.generate(locale="en_GB")
 print(f"UK: {uk_user.full_name} ({uk_user.address.city}, Postcode: {uk_user.address.postal_code})")
 ```
+
+
+### Runtime boundaries (FINAL-FIX-01 candidate)
+
+Age endpoints saturate to 0–120. Offline seed reproducibility applies to generated fields with the same locale, dependency versions and date, not UUIDs or external photos. Locale region determines country; unrecognized regions are labelled Unknown. SQLite exports quote identifiers and roll back failed writes. Photo downloads reject invalid images, responses above 10 MiB and images above 16 million pixels. Cross-platform acceptance pending.
