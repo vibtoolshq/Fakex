@@ -1,5 +1,8 @@
 # Phase Execution & Completion Tracker: Stage 5 Hardening
 
+> **CURRENT BASELINE OVERRIDE — 2026-11-28 (BASELINE-01):** Read [baseline_freeze.md](baseline_freeze.md) before implementation. Canonical repo is GitHub `vibtoolshq/Fakex` main. Audited source SHA `a96ec40af7dea22258bb974f42e4c4fd00f045d0`. Existing CI [#46095554201](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201): 9/9 jobs failed lint; pytest/CLI skipped. Historical completed phases and 48/48 local claims below are not current runtime acceptance. Next proposed phase: **CI-RECOVERY-01**, awaiting exact scope approval. No release authorization.
+
+
 > **Document Type:** Live Execution Log & Phase Completion Dashboard  
 > **Target System:** `Fakex` (Open Source Python Mock Persona & Bio-Data Generator)  
 > **Timestamp:** 2026-11-18T14:26:00+06:00  

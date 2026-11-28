@@ -1,3 +1,156 @@
+# Fakex — BASELINE-01 | Canonical development freeze
+
+**Audit date:** 2026-11-28 (Asia/Dhaka)  
+**Decision:** FROZEN — known RED source baseline; NOT production accepted.  
+**Next action:** Scope-lock CI-RECOVERY-01; no implementation authorized by this record.
+
+## 1. Immutable identity and repository policy
+
+| Field | Verified value |
+| --- | --- |
+| Canonical repository | https://github.com/vibtoolshq/Fakex |
+| Canonical branch | `main` |
+| Audited application snapshot / parent of this documentation-only record | `a96ec40af7dea22258bb974f42e4c4fd00f045d0` |
+| Audited full Git tree | `c4b4587a7d0796d951ce8db8a991edc56face42e` |
+| Application subtree `src/` | `17b0c3b08f223f91bfde7207e65a90e7ef0b2d73` |
+| Test subtree `tests/` | `28b0cdb7a860ac9648f286dbd5dda55028361a8b` |
+| Workflow/community subtree `.github/` | `ed3e03865b8c5c77012b3287de2201de9c6f294e` |
+| `pyproject.toml` blob | `ab4eb840e23a7a12a0264e606613cb186702d2fd` |
+| `requirements.txt` blob | `86dd556b7a84739c696122c2c27f08dafbaa9098` |
+| Package version | `0.2.1`, declared in pyproject and package __init__ |
+| Historical source / backup | https://gitlab.com/ivibtools/fakex |
+| GitLab main at audit | Same audited SHA; left unchanged |
+| GitHub main protection / rulesets at audit | Disabled / no repository rulesets returned |
+| GitHub releases / Git tags at audit | 0 / 0 |
+
+[Audited commit](https://github.com/vibtoolshq/Fakex/commit/a96ec40af7dea22258bb974f42e4c4fd00f045d0) · [Historical GitLab commit](https://gitlab.com/ivibtools/fakex/-/commit/a96ec40af7dea22258bb974f42e4c4fd00f045d0).
+
+The repository was migrated without changing the original commit, tree, or history. The pre-documentation audit independently fetched a fresh bare clone, ran `git fsck --full --strict` (exit 0), confirmed GitHub and GitLab branch/tag refs matched, and checked the complete GitHub recursive tree (not truncated). 110 tracked files and 20 directories = 130 tree entries; one original commit, one branch, no tags. This baseline document and the accompanying notes updates deliberately create a docs-only successor on GitHub, not a new application revision. Do not interpret the resulting notes-only divergence from GitLab as application drift. GitLab remains historical, not an automatic write target.
+
+**Avoid self-reference:** The SHA above identifies the exact audited application snapshot. The documentation freeze commit is the Git commit containing this record (its own hash cannot be embedded in its contents). For the next phase, resolve current canonical main, verify it is that documentation-only successor or an explicitly accepted later baseline, and verify the audited application/test/workflow subtrees before any edit. Never reset main to the parent merely because the parent is the tested SHA.
+
+## 2. Evidence policy and audit coverage
+
+- **VERIFIED:** directly observed Git object, file content, CI metadata or log; a static implementation fact is not runtime acceptance.
+- **HISTORICAL:** previous local results or completed phases recorded in imported notes; preserve them without treating them as current CI evidence.
+- **NOT RUN / SKIPPED:** no current execution evidence; never report PASS or FAIL for a skipped test.
+- **OPEN:** confirmed discrepancy or blocker with evidence. **PENDING REPRODUCTION:** source-level risk with no new runtime proof. **UNKNOWN:** evidence not obtained.
+- Method: repository-wide Git inventory, Python file/symbol and test-definition inventory, static inspection of major execution boundaries and Stage 5 remediation anchors, review of historical audit/roadmap/tracker/baseline reports, manifests, packaging, and existing CI job/representative raw log. No application imports, GUI sessions, network photo generation, build, dependency audit, or fresh pytest execution performed in this audit. This is not an exhaustive line-by-line security certification or a release qualification. No production claims are inferred from documentation.
+
+### Tracked inventory at audited SHA
+
+| Area | Files | Role |
+| --- | ---: | --- |
+| Root | 12 | Governance, README, license, packaging and requirements |
+| .github | 5 | CI/release and community templates |
+| src | 23 | Python application modules |
+| tests | 9 | 6 test modules, 2 Python helper/package files, Windows launcher |
+| docs | 41 | Public developer documentation |
+| notes | 14 | Development evidence, plans and tracking |
+| project | 6 | Technical architecture and internal documentation |
+| Total | 110 | All Git-tracked files |
+
+No tracked dist/ artifacts or dependency lockfile was found. The original tree contains no new release artifacts; historical dist sizes are not current verified artifacts.
+
+## 3. Architecture and public surfaces
+
+| Boundary | Static implementation / key files | Current acceptance |
+| --- | --- | --- |
+| Packaging | Hatchling, Python >=3.10, MIT metadata; CLI entry `fakex.cli.app:app` | Install step PASS 9/9; clean wheel runtime NOT RUN |
+| Models | `models.py`: Persona, Address, Contact, ProfessionalBio, PhotoDetails, enums; Pydantic v2 | Runtime NOT RUN |
+| Sync SDK | `engine.py`: Fakex, generate_persona, stream_personas, generate_batch | Runtime NOT RUN |
+| Async SDK | `async_engine.py`: AsyncFakex, single and batch generation, bounded connection semaphore and chunked photo tasks | Runtime NOT RUN |
+| Locales | `locales/{base,registry,bd,in_locale,gb}.py`: custom BD/IN/UK providers plus generic Faker provider, registry registration/unregistration, injected RNG | Runtime NOT RUN |
+| Photo pipeline | `photos/{providers,fetcher,cropper}.py`: provider fallback, magic-byte check, sync/async downloads, circular PNG crop | Network and image runtime NOT RUN |
+| Exporters | `exporters/{json,csv,sqlite}_exporter.py`: single/sequence input, JSON/CSV/SQLite; CSV and SQLite include summary | Runtime NOT RUN |
+| CLI | `cli/app.py`, `cli/display.py`, `__main__.py`: generate/version/gui/locales and Rich output | CI SKIPPED |
+| Desktop | `gui.py`: Tkinter single persona, batch and JSON tabs; worker threads, crop toggles, export actions | Real GUI NOT RUN |
+| Public imports | `__init__.py`: SDK, models, exporters, crop_to_circle, __version__ | Import NOT RUN |
+
+Declared runtime dependencies: Faker >=19, Pydantic >=2, HTTPX >=0.24, Typer >=0.9, Rich >=13, Pillow >=10. Dev extras: pytest >=7, pytest-asyncio >=0.21, Ruff >=0.1. These are lower bounds, not a reproducible resolved lock.
+
+## 4. Current CI — authoritative execution evidence
+
+[GitHub Actions run #46095554201](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201), attempt 1, event push, exact tested SHA `a96ec40af7dea22258bb974f42e4c4fd00f045d0`, status completed, conclusion failure, last updated 2026-11-28 01:57:31 UTC. No other runs returned by run-list query at audit.
+
+| OS / Python | 3.10 job | 3.11 job | 3.12 job |
+| --- | --- | --- | --- |
+| Ubuntu | 140825953929 | 140825954101 | 140825954132 |
+| Windows | 140825954096 | 140825954009 | 140825954051 |
+| macOS | 140825954141 | 140825954176 | 140825954171 |
+
+All nine completed with failure: checkout/setup/dependency install succeeded 9/9; Ruff failed 9/9; pytest and CLI checks skipped 9/9. No tests were executed by this run. Do not multiply a single job's diagnostic count by nine.
+
+Representative [Ubuntu/Python 3.12 job log](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201/job/140825954132) directly inspected: Ruff **0.17.6**, `ruff check src/ tests/`, **155 errors**, exit 1. Observed diagnostic codes include BLE001 (broad exception), RUF012 (mutable class defaults), RUF022 (unsorted __all__), PIE790 (unnecessary pass), PIE810 (startswith tuple), RUF100 (unused noqa). This is a sample, not an exhaustive code histogram. Exact counts on the other eight jobs were not separately extracted. Historical Ruff version/configuration and causality of rule changes are not established.
+
+Representative resolved versions from that same job: Faker 40.63.0, Pydantic 2.14.4, HTTPX 0.29.0, Typer 0.29.3, Rich 15.0.0, Pillow 13.0.0, pytest 9.2.0, pytest-asyncio 1.5.0, Ruff 0.17.6. These are observed on one runner, not declared pins or all-matrix versions.
+
+| Test source | Static test function count |
+| --- | ---: |
+| test_edge_cases.py | 17 |
+| test_engine.py | 8 |
+| test_exporters.py | 7 |
+| test_locales.py | 9 |
+| test_models.py | 2 |
+| test_photos.py | 5 |
+| Total | 48 |
+
+The count comes from tracked Python test definitions, not pytest collection. Collection, pass/fail count, skip count and coverage are UNKNOWN in the current environment. The previous 48/48 claim is historical. Editable installation is not evidence of importability or distribution acceptance.
+
+## 5. Historical phase reconciliation
+
+The imported `current_plan.md`, `phase_execution_tracker.md`, `dev_log.md`, `project/changelog_and_phases.md`, and old baseline document record Stages 1–6 as complete, global history indexed through Phase 28. Stage 4 has four phases and 18 historical BUG IDs, Stage 5 has three phases and 12 DEF IDs, Stage 6 has three phases (version, docs, build). These are historical identifiers, not 28 independently verified current commits (the imported Git history has one commit). The old roadmap is the Stage 5 plan and contains no approved next phase. Do not restart the old phases or announce a new numbered stage as accepted.
+
+| Stage 5 group | Historical status | Current static evidence |
+| --- | --- | --- |
+| Phase 1: DEF-02/03/04/11 | Reported complete | Single Persona wrappers in all exporters, injected RNG in engines/providers, country map, unregister and test cleanup present |
+| Phase 2: DEF-01/06/07/09/10 | Reported complete | GUI update helper, crop controls, warning dialogs, sub-batch progress and age handling exist; actual GUI events unverified |
+| Phase 3: DEF-05/08/12 | Reported complete | Async single API, CLI crop forwarding, mimesis removed from pyproject; requirements.txt remains inconsistent |
+| Stage 6 phases 1–3 | Reported complete | 0.2.1 metadata present; historical docs/build evidence not equivalent to current release |
+
+Historical baseline reports 39/39 pre-hardening and 48/48 post-hardening, zero Ruff errors, 47,556-byte wheel and 203,012-byte sdist, production-ready. Preserve these verbatim in the historical appendix below. Current CI contradicts current-green interpretation; original artifacts, raw historical run logs and SHA linkage were not independently available. GitHub has no release/tag; PyPI publication status not checked. No claim of unpublished PyPI version is made.
+
+## 6. Open findings and evidence-backed follow-up register
+
+Priority labels here are proposed sequencing, not vulnerability severity or approved scope. No finding fixed during BASELINE-01.
+
+| ID | Priority / status | Evidence and required follow-up |
+| --- | --- | --- |
+| BL-01 | P0 OPEN — CI blocker | Existing run 9/9 lint failure; representative job 155 Ruff 0.17.6 diagnostics. Capture exact lint contract and full diagnostics; distinguish rule/tool drift from genuine defects before targeted fixes. Do not blindly suppress rules, pin a tool to hide failures, or apply unsafe bulk fixes. |
+| BL-02 | P0 PENDING REPRODUCTION — package import | `src/fakex/models.py:7,38` uses Pydantic EmailStr, but pyproject declares plain pydantic without email extra or email-validator; representative resolved install list omits email-validator. Clean import/collection may fail; confirm with isolated runner before changing dependency metadata. |
+| BL-03 | P0 PENDING REPRODUCTION — GUI CI prerequisites | `tests/test_edge_cases.py:162,219,238,268,287` creates actual Tk roots. CI runs pytest directly with no display setup in workflow. Headless failure is plausible; verify actual Tk/display support and preserve genuine GUI checks. Two dialog tests directly replace messagebox functions; assess restoration/test isolation. |
+| BL-04 | P1 OPEN — dependency contract drift | `requirements.txt` retains mimesis >=11.1.0 and omits Pillow and Ruff, unlike pyproject. No lockfile; CI resolved floating versions. Reconcile intended install paths and reproducibility under separate scope. |
+| BL-05 | P1 OPEN — age boundary logic | `engine.py:32–44` and `async_engine.py:42–50` compute lower=max(0,min(...)) and upper=min(120,max(...)). Entirely above 120 or below 0 can still produce lower > upper. This is a static counterexample to universal clamp claims; reproduce with regression tests before fixing. |
+| BL-06 | P1 PENDING REPRODUCTION — exporter safety | `sqlite_exporter.py:37–82` interpolates table_name into quoted SQL identifiers without escaping embedded quotes; index names are sanitized separately. Validate identifier edge cases, replace/append behavior and failure atomicity using disposable files only. No demonstrated exploit or data loss claimed. |
+| BL-07 | P1 PENDING REPRODUCTION — photo resilience | `photos/fetcher.py:58–122` consumes response.content and checks magic bytes, catches broad exceptions; no explicit response-byte ceiling observed in that path. Verify bounded downloads, decode/format and failure behavior under mocked responses; real provider availability unverified. |
+| BL-08 | P1 PENDING REPRODUCTION — locale/seed contract | `locales/registry.py:55–62` defaults unknown country map entries to United States; test supported-but-unmapped locales. `engine.py:67` uses uuid4, birthdate depends on date.today; full record identity is not guaranteed solely by seed. Clarify documented determinism without silently changing public API. |
+| BL-09 | P2 OPEN — documentation manifest drift | `docs/MANIFEST.md` lacks catalog rows for docs/README.md, automation-integrations.md, cli.md, getting-started.md, localization.md, photo-providers.md, python-api.md (7 tracked files). project manifest covers all six files. Preserve unrelated docs during freeze; reconcile separately. |
+| BL-10 | P2 OPEN — release/governance evidence | Main unprotected, no repository rulesets, no GitHub releases/tags, no independent fresh distribution build, security/advisory or live GUI acceptance. Release workflow permits manual dispatch and tag publication; no publication authorized. Establish controlled gates before release. |
+
+Additional historical error-handling/feature matrices have pre-hardening descriptions and resolved labels; use the source at pinned SHA, not stale headings, as implementation authority. Open items are not a complete vulnerability inventory. No secret scan or dependency CVE assessment was executed; security status UNKNOWN.
+
+## 7. Resume gate and proposed next phase (approval required)
+
+**CI-RECOVERY-01 — Restore trustworthy CI baseline.** Start with BL-01/02/03 in that order of evidence, account for blockers uncovered after lint, and preserve BL-04–10 as separate findings unless explicitly added to scope. Before implementation:
+
+1. Resolve canonical main; confirm the docs-only freeze successor and unchanged application/test/workflow/packaging blobs. Inspect `AGENTS.md` and `AI_INSTRUCTIONS.md`.
+2. Write an exact approved file-level scope in `notes/current_plan.md`; identify evidence, acceptance criteria, rollback and explicit exclusions. Do not treat this proposal as approval.
+3. Reproduce original lint diagnostics and clean import/test collection in an isolated CI environment. Identify rule/version behavior; preserve all 48 original test definitions and assertions. Any new dependency or workflow change must be justified and scoped.
+4. Run one focused approved CI verification. Require actual executed lint, test collection/execution, and CLI checks; report counts and skipped tests per matrix, and inspect real GUI prerequisites. Do not report all-green if checks were bypassed.
+5. Review exact diff, update notes/dev_log, relevant technical docs and manifests per AGENTS.md, and record accepted SHA/tree/run. Stop after scope closure; obtain separate approval for broader hardening or release.
+
+**Release gate: NO-GO.** Current evidence is sufficient to freeze a known-bad snapshot, not to accept runtime or production. No deployment, PyPI publication, tag, release, GitLab write, branch protection mutation, dependency install on personal PC, or application/test/workflow change is authorized by BASELINE-01.
+
+## 8. Freeze write scope and verification
+
+This record updates only `notes/baseline_freeze.md`, `notes/current_plan.md`, `notes/MANIFEST.md`, `notes/dev_log.md`, and `notes/phase_execution_tracker.md` in one documentation-only commit. All other files remain unchanged. Existing historical notes are preserved. The commit uses [skip ci] to avoid a redundant source-identical matrix run; the original RED run remains the authoritative execution evidence. Verify the final commit parent, exact changed paths and unchanged application/test/workflow trees after the push. The historical GitLab snapshot stays unchanged.
+
+---
+
+# Historical imported baseline — superseded for current acceptance
+
+The following content is preserved from the audited original file. Its dates, local claims, release-ready assertions and metrics are historical only; sections 1–8 above control current decisions.
+
 # Baseline Freeze: Stage 5 Pre-Hardening Snapshot (`notes/baseline_freeze.md`)
 
 > **Document Type:** Project State Baseline & Verification Snapshot  

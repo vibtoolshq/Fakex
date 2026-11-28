@@ -763,25 +763,12 @@ This document records the exact chronological history, phase logs, investigation
   - Test suite: `pytest tests/ -v` (48/48 passed).
 - **Status:** **Stage 6 Complete! v0.2.1 Production Release 100% Verified, Packaged & Ready for PyPI Deployment! 🚀**
 
+---
 
+## 2026-11-28 — BASELINE-01: canonical repository forensic freeze
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- Scope: five notes files only; original application and test source unchanged.
+- Audited parent: `a96ec40af7dea22258bb974f42e4c4fd00f045d0`; Git tree `c4b4587a7d0796d951ce8db8a991edc56face42e`; fresh bare clone fsck passed; 110 files, 130 tree entries; GitHub/GitLab source refs matched before documentation update.
+- Existing CI run [#46095554201](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201): 9 failed lint jobs, 9 skipped pytest and CLI steps. Representative Ruff 0.17.6 job reported 155 diagnostics. Static test definitions: 48. No fresh test execution or production acceptance.
+- Reconciled historical completion claims and recorded BL-01–BL-10 in [baseline_freeze.md](baseline_freeze.md). Current state: FROZEN / RED / RELEASE NO-GO. Proposed next phase CI-RECOVERY-01 awaits exact scope approval.
+- No application fix, new tag, release, deployment, GitLab write or new CI dispatch. Docs-only commit skips CI; original run retained.
