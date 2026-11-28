@@ -346,3 +346,12 @@ Exporters support polymorphic inputs accepting either a single `Persona` instanc
   6. Authenticates and uploads wheels directly to PyPI via `twine upload --non-interactive dist/*` using `TWINE_USERNAME: __token__` and `TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}`.
   7. Creates official GitHub Release and attaches wheel and sdist files as release assets via `softprops/action-gh-release@v2`.
 
+---
+
+## CI-RECOVERY-01 candidate technical delta (2026-11-28)
+
+- Package metadata: Pydantic email extra supplies EmailStr runtime validation; model schema unchanged. Python >=3.10 and public names remain. Ruff is fixed to the version observed in original CI, 0.17.6, targeting py310; no global rule suppression. Original source diagnostics are addressed by import order, equivalent built-in annotations, explicit ClassVar for intentionally shared datasets/registry, and equivalent simple condition cleanup. Exception fallbacks and Typer option defaults retain their runtime behavior through narrow, commented rule exceptions.
+- GUI tests: test_edge_cases.py uses scoped messagebox monkeypatching and guaranteed cleanup in the error recovery test. Actual Tk instances remain; Linux CI uses Xvfb, Windows/macOS native Tk. Existing five GUI tests retained. test_models.py adds valid/invalid Contact email coverage.
+- CI: three OS / three Python matrix; exact PR head checkout, clean venv, pip check and clean import, Ruff settings and lint, real Tk preflight, collection, full pytest/JUnit, original 48 function/assertion AST integrity and execution evidence, CLI checks. Single Ubuntu 3.12 original snapshot probe for lint/import/collection and controlled no-DISPLAY Tk reproduction. Acceptance pending; old test-count statements are historical, not current execution proof.
+
+Typer-decorated Optional annotations retain their original typing form with narrowly justified UP045 exceptions to preserve compatibility with the declared Typer >=0.9 range; local annotations can use PEP 604. No dependency lower-bound increase.

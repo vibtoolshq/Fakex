@@ -1,7 +1,7 @@
 """Specialized localization provider for the United Kingdom (en_GB)."""
 
 import re
-from typing import Tuple
+from typing import ClassVar
 
 from fakex.locales.base import BaseLocaleProvider
 from fakex.models import Address, Contact, ProfessionalBio
@@ -10,25 +10,25 @@ from fakex.models import Address, Contact, ProfessionalBio
 class UKLocaleProvider(BaseLocaleProvider):
     """Customized high-accuracy dataset provider for the United Kingdom."""
 
-    MALE_FIRST_NAMES = [
+    MALE_FIRST_NAMES: ClassVar[list[str]] = [
         "Oliver", "George", "Harry", "Jack", "Noah", "Charlie", "Jacob",
         "Alfie", "Freddie", "Oscar", "Leo", "Arthur", "Thomas", "Henry",
         "William", "Alexander", "Edward", "James", "Benjamin", "Lucas",
     ]
 
-    FEMALE_FIRST_NAMES = [
+    FEMALE_FIRST_NAMES: ClassVar[list[str]] = [
         "Olivia", "Amelia", "Isla", "Ava", "Emily", "Isabella", "Mia",
         "Poppy", "Ella", "Lily", "Grace", "Sophia", "Charlotte", "Daisy",
         "Freya", "Florence", "Alice", "Phoebe", "Sienna", "Hannah",
     ]
 
-    SURNAMES = [
+    SURNAMES: ClassVar[list[str]] = [
         "Smith", "Jones", "Taylor", "Brown", "Williams", "Wilson", "Johnson",
         "Davies", "Robinson", "Wright", "Thompson", "Evans", "Walker", "White",
         "Roberts", "Green", "Hall", "Wood", "Clarke", "Hughes", "Edwards",
     ]
 
-    UK_DIVISIONS = [
+    UK_DIVISIONS: ClassVar[list[tuple[str, str, str, str]]] = [
         ("Greater London", "London", "SW1A 1AA", "Buckingham Palace Road, Westminster"),
         ("Greater London", "London", "EC1A 1BB", "Aldersgate Street, City of London"),
         ("Greater London", "London", "W1D 3QU", "Oxford Street, Soho"),
@@ -50,9 +50,9 @@ class UKLocaleProvider(BaseLocaleProvider):
         ("Belfast", "Belfast", "BT1 5GS", "Donegall Square, City Centre"),
     ]
 
-    OPERATOR_PREFIXES = ["71", "72", "73", "74", "75", "76", "77", "78", "79"]
+    OPERATOR_PREFIXES: ClassVar[list[str]] = ["71", "72", "73", "74", "75", "76", "77", "78", "79"]
 
-    def generate_name(self, gender: str) -> Tuple[str, str, str]:
+    def generate_name(self, gender: str) -> tuple[str, str, str]:
         if gender.lower() == "female":
             first = self.rng.choice(self.FEMALE_FIRST_NAMES)
         elif gender.lower() == "male":

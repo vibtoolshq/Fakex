@@ -296,3 +296,9 @@ The initial pre-hardening codebase was formally frozen at version `0.2.0` with *
   - `fakex-0.2.1.tar.gz` (203,012 bytes)
 - **Defects Remediated:** 12 Forensic Production Defects (`DEF-01` to `DEF-12`) 100% remediated and regression tested.
 - **Documentation Alignment:** 100% synchronized across `docs/`, `project/`, and `notes/`. Zero stale references.
+
+---
+
+## Append-only CI-RECOVERY-01 candidate note (2026-11-28)
+
+Approved successor candidate on isolated fix/ci-recovery-01, not canonical main. Main baseline, historical GitLab and original failed run remain unchanged. Original raw logs independently inspected across all nine jobs: Ruff 0.17.6, 155 diagnostics each, 27 files, 15 rules (I001 28, UP006 22, RUF012 21, BLE001 20, UP035 19, UP045 14, S110 10, UP007 6, PIE790 4, RUF022 3, B008 2, SIM102 2, S112 2, PIE810 1, RUF100 1). Historical rule/config drift still unproven. Candidate targets only BL-01–03. Actual original failure reproduction and candidate acceptance required within the one approved CI run; status PENDING. No release authorization.

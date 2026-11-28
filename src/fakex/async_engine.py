@@ -1,13 +1,13 @@
 """Asynchronous generation engine for high-speed concurrent batching."""
 
 import asyncio
+import random
+import uuid
 from datetime import date, timedelta
 from pathlib import Path
-import random
-from typing import List, Optional, Tuple
-import uuid
-from faker import Faker
+
 import httpx
+from faker import Faker
 
 from fakex.locales.registry import LocaleRegistry
 from fakex.models import Persona, PhotoDetails, PhotoProviderEnum
@@ -20,7 +20,7 @@ class AsyncFakex:
     def __init__(
         self,
         locale: str = "en_US",
-        seed: Optional[int] = None,
+        seed: int | None = None,
         max_connections: int = 20,
         timeout: float = 10.0,
     ):
@@ -39,7 +39,7 @@ class AsyncFakex:
         self.max_connections = max_connections
         self.timeout = timeout
 
-    def _calculate_birthdate(self, min_age: int, max_age: int) -> Tuple[date, int]:
+    def _calculate_birthdate(self, min_age: int, max_age: int) -> tuple[date, int]:
         # CRIT-03: Swap inverted range; clamp to [0, 120]
         lower = max(0, min(min_age, max_age))
         upper = min(120, max(min_age, max_age))
@@ -49,7 +49,7 @@ class AsyncFakex:
         birthdate = date.today() - timedelta(days=(age * days_in_year) + offset_days)
         return birthdate, age
 
-    def _create_unhydrated_persona(self, gender: str, age_range: Tuple[int, int]) -> Persona:
+    def _create_unhydrated_persona(self, gender: str, age_range: tuple[int, int]) -> Persona:
         # MED-03: Accept None/empty gender gracefully
         resolved_gender = (gender or "random").lower().strip()
         if resolved_gender not in ("male", "female"):
@@ -78,7 +78,7 @@ class AsyncFakex:
     async def generate_persona(
         self,
         gender: str = "random",
-        age_range: Tuple[int, int] = (18, 65),
+        age_range: tuple[int, int] = (18, 65),
         photo_source: str = "none",
         download_dir: Path | str = "./downloads/photos",
         crop_circle: bool = False,
@@ -105,7 +105,8 @@ class AsyncFakex:
                         try:
                             from fakex.photos.cropper import crop_to_circle
                             photo_res.local_path = crop_to_circle(photo_res.local_path)
-                        except Exception:
+                        # Optional avatar conversion must retain the downloaded original on failure.
+                        except Exception:  # noqa: BLE001, S110
                             pass
                     persona.photo = photo_res
 
@@ -115,11 +116,11 @@ class AsyncFakex:
         self,
         count: int,
         gender: str = "random",
-        age_range: Tuple[int, int] = (18, 65),
+        age_range: tuple[int, int] = (18, 65),
         photo_source: str = "none",
         download_dir: Path | str = "./downloads/photos",
         crop_circle: bool = False,
-    ) -> List[Persona]:
+    ) -> list[Persona]:
         """Concurrently generate personas and download profile photos."""
         personas = [self._create_unhydrated_persona(gender, age_range) for _ in range(count)]
 
@@ -158,7 +159,8 @@ class AsyncFakex:
                             try:
                                 from fakex.photos.cropper import crop_to_circle
                                 photo_res.local_path = crop_to_circle(photo_res.local_path)
-                            except Exception:
+                            # Optional avatar conversion must retain the downloaded original on failure.
+                            except Exception:  # noqa: BLE001, S110
                                 pass
                         persona.photo = photo_res
 

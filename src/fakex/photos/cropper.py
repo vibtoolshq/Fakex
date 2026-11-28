@@ -1,7 +1,6 @@
 """Pillow-based circular avatar auto-cropping utility for profile photos."""
 
 from pathlib import Path
-from typing import Optional
 
 try:
     from PIL import Image, ImageDraw
@@ -12,7 +11,7 @@ except ImportError:
 
 def crop_to_circle(
     image_path: Path | str,
-    output_path: Optional[Path | str] = None,
+    output_path: Path | str | None = None,
 ) -> Path:
     """Crop an image into an alpha-masked circular PNG avatar.
 

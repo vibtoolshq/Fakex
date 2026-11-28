@@ -22,3 +22,9 @@ This manifest tracks all files and subdirectories located within the `notes/` wo
 ---
 
 *Note: Whenever a new note or plan is created in this folder, it must be indexed here immediately.*
+
+---
+
+## CI-RECOVERY-01 tracking (2026-11-28)
+
+Existing documents only: current_plan.md records approved scope, dev_log.md records candidate changes and outcome, phase_execution_tracker.md tracks gates, baseline_freeze.md preserves original baseline and append-only recovery evidence. No new notes file. Candidate acceptance PENDING.

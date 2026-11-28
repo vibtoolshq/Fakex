@@ -2,7 +2,7 @@
 
 import random
 from abc import ABC, abstractmethod
-from typing import Optional, Tuple
+
 from faker import Faker
 
 from fakex.models import Address, Contact, ProfessionalBio
@@ -11,25 +11,22 @@ from fakex.models import Address, Contact, ProfessionalBio
 class BaseLocaleProvider(ABC):
     """Abstract base class for locale-specific data generation."""
 
-    def __init__(self, locale: str, faker_instance: Faker, rng: Optional[random.Random] = None):
+    def __init__(self, locale: str, faker_instance: Faker, rng: random.Random | None = None):
         self.locale = locale
         self.faker = faker_instance
         self.rng = rng or random
 
     @abstractmethod
-    def generate_name(self, gender: str) -> Tuple[str, str, str]:
+    def generate_name(self, gender: str) -> tuple[str, str, str]:
         """Return (first_name, last_name, full_name)."""
-        pass
 
     @abstractmethod
     def generate_address(self) -> Address:
         """Return localized Address instance."""
-        pass
 
     @abstractmethod
     def generate_contact(self, first_name: str, last_name: str) -> Contact:
         """Return localized Contact instance."""
-        pass
 
     def generate_bio(self) -> ProfessionalBio:
         """Return realistic professional bio and skills."""

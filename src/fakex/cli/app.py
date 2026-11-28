@@ -3,8 +3,9 @@
 import asyncio
 from pathlib import Path
 from typing import Optional
+
 import typer
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
+from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn
 
 from fakex import __version__
 from fakex.async_engine import AsyncFakex
@@ -29,7 +30,8 @@ def version_callback(value: bool):
 
 @app.callback()
 def main(
-    version: Optional[bool] = typer.Option(
+    # Retain Optional for the declared Typer >=0.9 compatibility range.
+    version: Optional[bool] = typer.Option(  # noqa: UP045
         None,
         "--version",
         "-v",
@@ -39,7 +41,6 @@ def main(
     ),
 ):
     """🎭 Fakex - The Ultimate Mock Persona & Bio-Data Generator."""
-    pass
 
 
 @app.command(name="version")
@@ -55,7 +56,8 @@ def gui_command():
     try:
         from fakex.gui import main as launch_gui
         launch_gui()
-    except Exception as e:
+    # GUI launch is an optional CLI boundary; report every launch failure as before.
+    except Exception as e:  # noqa: BLE001
         console.print(f"[bold red]Failed to launch GUI:[/bold red] {e}")
 
 
@@ -80,11 +82,12 @@ def generate_command(
     min_age: int = typer.Option(18, "--min-age", help="Minimum age"),
     max_age: int = typer.Option(65, "--max-age", help="Maximum age"),
     photo: str = typer.Option("none", "--photo", "-p", help="Photo provider (none, real, ai, dice, pravatar)"),
-    photo_dir: Path = typer.Option(Path("./downloads/photos"), "--photo-dir", help="Directory to save photos"),
-    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Output file path (.json, .csv, or .sqlite/.db database)"),
+    # Typer requires these OptionInfo defaults to retain the existing CLI contract.
+    photo_dir: Path = typer.Option(Path("./downloads/photos"), "--photo-dir", help="Directory to save photos"),  # noqa: B008
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Output file path (.json, .csv, or .sqlite/.db database)"),  # noqa: B008, UP045
     preview: bool = typer.Option(True, "--preview/--no-preview", help="Show Rich preview table"),
     crop_circle: bool = typer.Option(False, "--crop-circle", help="Auto-crop downloaded photos into transparent circular PNG avatars"),
-    seed: Optional[int] = typer.Option(None, "--seed", "-s", help="Seed for deterministic output"),
+    seed: Optional[int] = typer.Option(None, "--seed", "-s", help="Seed for deterministic output"),  # noqa: UP045
 ):
     """Generate mock personas with bio-data and optional profile pictures."""
     # 1. Validate count boundary
@@ -101,7 +104,7 @@ def generate_command(
     resolved_photo_dir = Path(photo_dir).expanduser().resolve()
 
     # 4. Validate output path if provided
-    resolved_output: Optional[Path] = None
+    resolved_output: Path | None = None
     if output:
         resolved_output = Path(output).expanduser().resolve()
         if resolved_output.is_dir():

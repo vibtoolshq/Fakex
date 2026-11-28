@@ -1,8 +1,10 @@
 """Rich terminal display helpers for Fakex CLI."""
 
-from typing import Sequence
+from collections.abc import Sequence
+
 from rich.console import Console
 from rich.table import Table
+
 from fakex.models import Persona
 
 console = Console()

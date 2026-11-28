@@ -44,7 +44,7 @@ classifiers = [
 ]
 dependencies = [
     "faker>=19.0.0",
-    "pydantic>=2.0.0",
+    "pydantic[email]>=2.0.0",
     "httpx>=0.24.0",
     "typer>=0.9.0",
     "rich>=13.0.0",
@@ -62,7 +62,7 @@ Changelog = "https://github.com/vibtoolshq/fakex/blob/main/CHANGELOG.md"
 dev = [
     "pytest>=7.0.0",
     "pytest-asyncio>=0.21.0",
-    "ruff>=0.1.0"
+    "ruff==0.17.6"
 ]
 
 [project.scripts]
@@ -76,4 +76,7 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 
-
+[tool.ruff]
+# Keep the minimum supported Python and the observed failing Ruff version.
+# No rule exclusions or selection changes; candidate and baseline use the same defaults.
+target-version = "py310"

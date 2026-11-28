@@ -81,3 +81,9 @@ pip install "fakex[mimesis]"
 * **Network Access:**
   - Required ONLY when `photo_source` is set to `"real"`, `"ai"`, `"pravatar"`, or `"dice"`.
   - Offline-first: When `photo_source="none"`, Fakex runs 100% offline with zero outbound network calls in under 5 milliseconds.
+
+---
+
+## CI-RECOVERY-01 requirements clarification (candidate; acceptance pending)
+
+Canonical package installation includes Pydantic's email extra for EmailStr validation. The dev extra fixes Ruff to the observed 0.17.6 version, targeting Python 3.10. Actual Tk support must be provided for the selected Python interpreter, not merely a system Tk package. Linux headless GUI tests require Xvfb and xauth; Windows/macOS use native Tk. No version/support-range change.

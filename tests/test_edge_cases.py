@@ -13,8 +13,9 @@ Tests all 11 forensic audit fixes and boundary conditions:
 - CLI Boundary Guards: count <= 0, directory output path
 """
 
-from pathlib import Path
 import zlib
+from pathlib import Path
+
 import pytest
 from faker import Faker
 from typer.testing import CliRunner
@@ -125,7 +126,8 @@ def test_med_04_tilde_expansion_in_photo_fetcher():
     # Clean up created directory
     try:
         fetcher.download_dir.rmdir()
-    except Exception:
+    # Best-effort cleanup only; the original assertion already ran.
+    except Exception:  # noqa: BLE001, S110
         pass
 
 
@@ -159,34 +161,37 @@ def test_phase_04_cli_boundary_checks():
     assert "is an existing directory" in res_dir.output
 
 
-def test_crit_02_gui_error_recovery_helper():
+def test_crit_02_gui_error_recovery_helper(monkeypatch):
     """Verify FakexStudioApp._handle_gui_error re-enables buttons and reports error."""
     import tkinter.messagebox as mb
+
     from fakex.gui import FakexStudioApp
 
     app_instance = FakexStudioApp()
     app_instance.withdraw()
 
-    # Simulate disabled state during worker operation
-    app_instance.btn_generate.config(state="disabled")
-    app_instance.btn_run_batch.config(state="disabled")
-    assert str(app_instance.btn_generate["state"]) == "disabled"
-    assert str(app_instance.btn_run_batch["state"]) == "disabled"
+    try:
+        # Simulate disabled state during worker operation
+        app_instance.btn_generate.config(state="disabled")
+        app_instance.btn_run_batch.config(state="disabled")
+        assert str(app_instance.btn_generate["state"]) == "disabled"
+        assert str(app_instance.btn_run_batch["state"]) == "disabled"
 
-    # Mock showerror to prevent modal dialog popup in test
-    called_errors = []
-    mb.showerror = lambda title, msg: called_errors.append((title, msg))
+        # Mock showerror to prevent modal dialog popup in test
+        called_errors = []
+        monkeypatch.setattr(mb, "showerror", lambda title, msg: called_errors.append((title, msg)))
 
-    # Invoke error handler
-    app_instance._handle_gui_error("Simulated worker exception", "Unit Test Error")
+        # Invoke error handler
+        app_instance._handle_gui_error("Simulated worker exception", "Unit Test Error")
 
-    # Assert recovery
-    assert str(app_instance.btn_generate["state"]) == "normal"
-    assert str(app_instance.btn_run_batch["state"]) == "normal"
-    assert len(called_errors) == 1
-    assert "Simulated worker exception" in called_errors[0][1]
+        # Assert recovery
+        assert str(app_instance.btn_generate["state"]) == "normal"
+        assert str(app_instance.btn_run_batch["state"]) == "normal"
+        assert len(called_errors) == 1
+        assert "Simulated worker exception" in called_errors[0][1]
 
-    app_instance.destroy()
+    finally:
+        app_instance.destroy()
 
 
 def test_cli_version_and_help_flags():
@@ -229,7 +234,8 @@ def test_gui_cross_platform_opener(tmp_path: Path):
     # Call _open_file - should not crash regardless of OS platform
     try:
         app_instance._open_file(test_file)
-    except Exception as exc:
+    # Any exception from the opener must fail the regression test.
+    except Exception as exc:  # noqa: BLE001
         pytest.fail(f"_open_file crashed unexpectedly on host platform: {exc}")
     finally:
         app_instance.destroy()
@@ -284,16 +290,17 @@ def test_gui_crop_circle_controls_exist():
         app_instance.destroy()
 
 
-def test_gui_quick_export_warning_when_no_persona():
+def test_gui_quick_export_warning_when_no_persona(monkeypatch):
     """Verify DEF-07: Warning dialog is surfaced when quick export is invoked with no persona."""
     import tkinter.messagebox as mb
+
     from fakex.gui import FakexStudioApp
 
     app_instance = FakexStudioApp()
     app_instance.withdraw()
 
     warnings = []
-    mb.showwarning = lambda title, msg: warnings.append((title, msg))
+    monkeypatch.setattr(mb, "showwarning", lambda title, msg: warnings.append((title, msg)))
 
     try:
         app_instance.current_persona = None

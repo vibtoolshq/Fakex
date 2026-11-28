@@ -590,19 +590,8 @@ This log provides the formal milestone record of every architectural and code ch
 - `pytest tests/ -v` → **48/48 PASSED in 4.98s (100% green)**
 - Scope Lock check → **Zero files touched outside build artifacts and tracking logs**
 
+---
 
+## CI-RECOVERY-01 — scoped candidate (2026-11-28)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+BL-01 lint, BL-02 email dependency, BL-03 GUI test environment/isolation only. Existing SDK, CLI, GUI, locales, photo behavior, exporters, version 0.2.1 and original assertions preserved by design. Candidate acceptance PENDING one nine-job CI; no main merge or release. BL-04–10 remain outside scope.

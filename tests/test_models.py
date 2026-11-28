@@ -1,6 +1,10 @@
 """Unit tests for Pydantic models in Fakex."""
 
 from datetime import date
+
+import pytest
+from pydantic import ValidationError
+
 from fakex.models import Address, Contact, Persona, ProfessionalBio
 
 
@@ -59,3 +63,10 @@ def test_photo_provider_enum_pravatar():
     assert PhotoProviderEnum.PRAVATAR.value == "pravatar"
     assert "pravatar" in [p.value for p in PhotoProviderEnum]
 
+
+def test_contact_email_validation_contract():
+    """EmailStr remains a runtime validation contract, not a plain string."""
+    contact = Contact(email="qa@example.com", phone="123456789", username="qa")
+    assert contact.email == "qa@example.com"
+    with pytest.raises(ValidationError):
+        Contact(email="not-an-email", phone="123456789", username="qa")

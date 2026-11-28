@@ -1,15 +1,15 @@
 """SQLite database exporter for persona records."""
 
-from pathlib import Path
 import sqlite3
-from typing import Sequence, Union
+from collections.abc import Sequence
+from pathlib import Path
 
 from fakex.models import Persona
 
 
 def export_sqlite(
-    personas: Union[Persona, Sequence[Persona]],
-    file_path: Union[str, Path],
+    personas: Persona | Sequence[Persona],
+    file_path: str | Path,
     table_name: str = "personas",
     if_exists: str = "replace",
 ) -> Path:

@@ -233,3 +233,17 @@
   - Frozen release baseline at `v0.2.1` with 48/48 tests passing (100% green).
 - **Test Results:** 48/48 passed (0 Ruff errors)
 - **Scope Integrity:** 100% Preserved (Modified only build artifacts and tracking documentation; 0 source code files touched)
+
+---
+
+## CI-RECOVERY-01 (2026-11-28) — candidate, acceptance PENDING
+
+| Step | Status |
+| --- | --- |
+| S01 approved baseline / scope | DONE |
+| S02–S04 candidate diagnostic / dependency / GUI changes | CANDIDATE PREPARED; runtime reproduction PENDING |
+| S05 exact patch / original test integrity | Candidate static review; CI AST check PENDING |
+| S06 one PR CI | PENDING terminal evidence |
+| S07 final evidence and merge decision | PENDING; separate user approval required |
+
+G01–G15 are not accepted until actual terminal evidence; production NO-GO. Historical stages remain preserved.

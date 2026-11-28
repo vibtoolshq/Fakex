@@ -1,8 +1,9 @@
 """Tests for Fakex synchronous and asynchronous generation engines."""
 
 import pytest
-from fakex.engine import Fakex
+
 from fakex.async_engine import AsyncFakex
+from fakex.engine import Fakex
 
 
 def test_fakex_synchronous_generation():
@@ -36,8 +37,8 @@ async def test_async_fakex_batch_without_photos():
 
 
 def test_photo_provider_candidate_urls():
-    from fakex.photos.providers import PhotoProvider
     from fakex.photos.fetcher import is_valid_image
+    from fakex.photos.providers import PhotoProvider
 
     # Verify real portraits candidates
     male_urls = PhotoProvider.get_candidate_urls("real", gender="male", seed="123")

@@ -1,10 +1,11 @@
 """Synchronous generation engine for Fakex."""
 
+import random
+import uuid
+from collections.abc import Generator
 from datetime import date, timedelta
 from pathlib import Path
-import random
-from typing import Generator, List, Optional, Tuple
-import uuid
+
 from faker import Faker
 
 from fakex.locales.registry import LocaleRegistry
@@ -15,7 +16,7 @@ from fakex.photos.fetcher import PhotoFetcher
 class Fakex:
     """Core synchronous persona and bio-data generator."""
 
-    def __init__(self, locale: str = "en_US", seed: Optional[int] = None):
+    def __init__(self, locale: str = "en_US", seed: int | None = None):
         self.locale = locale
         # HIGH-03: Guard against invalid Faker locale — fallback to en_US with a warning
         try:
@@ -29,7 +30,7 @@ class Fakex:
             self.faker.seed_instance(seed)
         self.provider = LocaleRegistry.get_provider(self.locale, self.faker, rng=self.rng)
 
-    def _calculate_birthdate(self, min_age: int, max_age: int) -> Tuple[date, int]:
+    def _calculate_birthdate(self, min_age: int, max_age: int) -> tuple[date, int]:
         """Compute realistic birthdate and current age.
 
         CRIT-03: Swaps inverted age_range so random.randint never receives (high, low),
@@ -46,7 +47,7 @@ class Fakex:
     def generate_persona(
         self,
         gender: str = "random",
-        age_range: Tuple[int, int] = (18, 65),
+        age_range: tuple[int, int] = (18, 65),
         photo_source: str = "none",
         download_dir: Path | str = "./downloads/photos",
         crop_circle: bool = False,
@@ -77,7 +78,8 @@ class Fakex:
                 try:
                     from fakex.photos.cropper import crop_to_circle
                     photo_details.local_path = crop_to_circle(photo_details.local_path)
-                except Exception:
+                # Optional avatar conversion must not discard the downloaded original.
+                except Exception:  # noqa: BLE001, S110
                     pass
 
         return Persona(
@@ -98,7 +100,7 @@ class Fakex:
         self,
         count: int,
         gender: str = "random",
-        age_range: Tuple[int, int] = (18, 65),
+        age_range: tuple[int, int] = (18, 65),
         photo_source: str = "none",
         download_dir: Path | str = "./downloads/photos",
         crop_circle: bool = False,
@@ -117,11 +119,11 @@ class Fakex:
         self,
         count: int,
         gender: str = "random",
-        age_range: Tuple[int, int] = (18, 65),
+        age_range: tuple[int, int] = (18, 65),
         photo_source: str = "none",
         download_dir: Path | str = "./downloads/photos",
         crop_circle: bool = False,
-    ) -> List[Persona]:
+    ) -> list[Persona]:
         """Generate a batch list of personas."""
         return list(self.stream_personas(
             count=count,

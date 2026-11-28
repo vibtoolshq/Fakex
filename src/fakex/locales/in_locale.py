@@ -1,7 +1,7 @@
 """Specialized localization provider for India (hi_IN)."""
 
 import re
-from typing import Tuple
+from typing import ClassVar
 
 from fakex.locales.base import BaseLocaleProvider
 from fakex.models import Address, Contact, ProfessionalBio
@@ -10,25 +10,25 @@ from fakex.models import Address, Contact, ProfessionalBio
 class IndiaLocaleProvider(BaseLocaleProvider):
     """Customized high-accuracy dataset provider for India."""
 
-    MALE_FIRST_NAMES = [
+    MALE_FIRST_NAMES: ClassVar[list[str]] = [
         "Rahul", "Amit", "Rohit", "Rajesh", "Suresh", "Vikram", "Aditya",
         "Arjun", "Deepak", "Manish", "Ankit", "Sachin", "Sanjay", "Alok",
         "Nikhil", "Gaurav", "Abhishek", "Pranav", "Siddharth", "Varun",
     ]
 
-    FEMALE_FIRST_NAMES = [
+    FEMALE_FIRST_NAMES: ClassVar[list[str]] = [
         "Priya", "Ananya", "Neha", "Pooja", "Sneha", "Shreya", "Deepika",
         "Sunita", "Kavita", "Ritu", "Anjali", "Swati", "Meera", "Divya",
         "Nisha", "Aditi", "Shruti", "Pallavi", "Riya", "Rashmi",
     ]
 
-    SURNAMES = [
+    SURNAMES: ClassVar[list[str]] = [
         "Sharma", "Patel", "Verma", "Singh", "Gupta", "Kumar", "Joshi",
         "Rao", "Reddy", "Mehta", "Nair", "Mukherjee", "Chatterjee",
         "Iyer", "Deshmukh", "Kulkarni", "Bhat", "Nambiar", "Agarwal", "Bansal",
     ]
 
-    IN_DIVISIONS = [
+    IN_DIVISIONS: ClassVar[list[tuple[str, str, str, str]]] = [
         ("Maharashtra", "Mumbai", "400001", "Colaba Causeway, Fort"),
         ("Maharashtra", "Mumbai", "400050", "Hill Road, Bandra West"),
         ("Maharashtra", "Pune", "411001", "MG Road, Camp"),
@@ -51,9 +51,9 @@ class IndiaLocaleProvider(BaseLocaleProvider):
         ("Kerala", "Kochi", "682001", "MG Road, Ernakulam"),
     ]
 
-    OPERATOR_PREFIXES = ["98", "99", "97", "96", "95", "91", "88", "87", "80", "79", "78", "70"]
+    OPERATOR_PREFIXES: ClassVar[list[str]] = ["98", "99", "97", "96", "95", "91", "88", "87", "80", "79", "78", "70"]
 
-    def generate_name(self, gender: str) -> Tuple[str, str, str]:
+    def generate_name(self, gender: str) -> tuple[str, str, str]:
         if gender.lower() == "female":
             first = self.rng.choice(self.FEMALE_FIRST_NAMES)
         elif gender.lower() == "male":

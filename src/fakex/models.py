@@ -3,7 +3,7 @@
 from datetime import date
 from enum import Enum
 from pathlib import Path
-from typing import List, Optional
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
@@ -45,15 +45,15 @@ class ProfessionalBio(BaseModel):
     job_title: str = Field(description="Current professional occupation")
     company: str = Field(description="Employer or business name")
     industry: str = Field(description="Industry sector")
-    skills: List[str] = Field(default_factory=list, description="Primary technical or domain skills")
+    skills: list[str] = Field(default_factory=list, description="Primary technical or domain skills")
     summary: str = Field(description="Short personal bio or profile headline")
 
 
 class PhotoDetails(BaseModel):
     """Profile photo metadata and downloaded disk path."""
     provider: str = Field(description="Photo provider identifier (e.g. randomuser, pravatar, ai, dice)")
-    url: Optional[str] = Field(default=None, description="Original remote image URL")
-    local_path: Optional[Path] = Field(default=None, description="Absolute file path on the local disk")
+    url: str | None = Field(default=None, description="Original remote image URL")
+    local_path: Path | None = Field(default=None, description="Absolute file path on the local disk")
 
 
 class Persona(BaseModel):
@@ -70,5 +70,5 @@ class Persona(BaseModel):
     address: Address = Field(description="Full physical location details")
     contact: Contact = Field(description="Email, phone, and username")
     bio: ProfessionalBio = Field(description="Career and bio details")
-    photo: Optional[PhotoDetails] = Field(default=None, description="Photo details with local file path")
+    photo: PhotoDetails | None = Field(default=None, description="Photo details with local file path")
 

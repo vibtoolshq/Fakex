@@ -60,3 +60,9 @@ ruff check src/ tests/
 fakex version
 ```
 *Expected: 28/28 tests passing, 0 linter errors.*
+
+---
+
+## CI-RECOVERY-01 environment clarification (candidate; acceptance pending)
+
+Install the canonical editable dev package in an isolated environment. Its Pydantic email extra supports the existing EmailStr fields; Ruff is fixed to 0.17.6 for the observed CI contract. Headless Linux GUI testing needs a Tk-enabled selected interpreter, Xvfb and xauth; native Tk preflight is required on Windows/macOS. The CI workflow defines the proposed verification, not a claim of accepted runtime results.
