@@ -1,15 +1,15 @@
 """Profile photo providers and high-definition URL generators."""
 
 import random
-from typing import List, Optional
 import zlib
+from typing import ClassVar
 
 
 class PhotoProvider:
     """Generates direct high-resolution profile image URLs (800x800 to 1024x1024)."""
 
     # Curated studio-quality, high-resolution portrait catalog from Unsplash CDN
-    MALE_PORTRAITS = [
+    MALE_PORTRAITS: ClassVar[list[str]] = [
         "photo-1507003211169-0a1dd7228f2d",
         "photo-1500648767791-00dcc994a43e",
         "photo-1492562080023-ab3db95bfbce",
@@ -24,7 +24,7 @@ class PhotoProvider:
         "photo-1570295999919-56ceb5ecca61",
     ]
 
-    FEMALE_PORTRAITS = [
+    FEMALE_PORTRAITS: ClassVar[list[str]] = [
         "photo-1494790108377-be9c29b29330",
         "photo-1438761681033-6461ffad8d80",
         "photo-1544005313-94ddf0286df2",
@@ -40,7 +40,7 @@ class PhotoProvider:
     ]
 
     @classmethod
-    def get_candidate_urls(cls, provider: str, gender: str, seed: Optional[str] = None) -> List[str]:
+    def get_candidate_urls(cls, provider: str, gender: str, seed: str | None = None) -> list[str]:
         """Return prioritized list of high-resolution candidate URLs for download."""
         seed_val = seed or str(random.randint(100000, 999999))
         is_female = gender.lower() == "female"
@@ -74,6 +74,6 @@ class PhotoProvider:
         return [unsplash_hd, pravatar_hd]
 
     @classmethod
-    def get_url(cls, provider: str, gender: str, seed: Optional[str] = None) -> str:
+    def get_url(cls, provider: str, gender: str, seed: str | None = None) -> str:
         """Return primary high-resolution download URL."""
         return cls.get_candidate_urls(provider, gender, seed)[0]

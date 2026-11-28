@@ -1,8 +1,9 @@
 """Tests for photo fetcher, providers, and circular avatar cropper."""
 
 from pathlib import Path
-from PIL import Image
+
 import pytest
+from PIL import Image
 
 from fakex.photos.cropper import crop_to_circle
 
@@ -55,7 +56,7 @@ def test_crop_to_circle_nonexistent_file():
 
 def test_avif_magic_bytes_detection():
     """Verify BUG-05: AVIF image magic byte validation and extension inference."""
-    from fakex.photos.fetcher import is_valid_image, detect_image_extension
+    from fakex.photos.fetcher import detect_image_extension, is_valid_image
 
     avif_bytes = b"\x00\x00\x00\x20ftypavif" + b"\x00" * 200
     assert is_valid_image(avif_bytes) is True

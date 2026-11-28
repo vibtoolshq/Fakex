@@ -296,3 +296,30 @@ The initial pre-hardening codebase was formally frozen at version `0.2.0` with *
   - `fakex-0.2.1.tar.gz` (203,012 bytes)
 - **Defects Remediated:** 12 Forensic Production Defects (`DEF-01` to `DEF-12`) 100% remediated and regression tested.
 - **Documentation Alignment:** 100% synchronized across `docs/`, `project/`, and `notes/`. Zero stale references.
+
+---
+
+## Append-only CI-RECOVERY-01 candidate note (2026-11-28)
+
+Approved successor candidate on isolated fix/ci-recovery-01, not canonical main. Main baseline, historical GitLab and original failed run remain unchanged. Original raw logs independently inspected across all nine jobs: Ruff 0.17.6, 155 diagnostics each, 27 files, 15 rules (I001 28, UP006 22, RUF012 21, BLE001 20, UP035 19, UP045 14, S110 10, UP007 6, PIE790 4, RUF022 3, B008 2, SIM102 2, S112 2, PIE810 1, RUF100 1). Historical rule/config drift still unproven. Candidate targets only BL-01–03. Actual original failure reproduction and candidate acceptance required within the one approved CI run; status PENDING. No release authorization.
+
+
+---
+
+## Append-only CI-RECOVERY-01-A01 continuation (2026-11-28)
+
+Prior candidate 614778eb02abb958506f77517dfd79c56aff103a / 86366f19f1198250a74b35e51ea0d93395482868 tested by CI #46097786256 (9/9 FAILURE): original 155 diagnostics and missing email-validator / controlled no-display Tk reproduced; candidate 9/9 clean import, one I001 remained; pytest/GUI/CLI not run. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232345320). A01 scope is only exact Rich import formatting plus approved documentation. Canonical main unchanged; A01 acceptance PENDING, release NO-GO.
+
+
+---
+
+## Append-only A02 continuation (2026-11-28)
+
+A01 tested head 5f2391a4a5076eebf574c41e8857215cdf824270 / 153808e774b2f5556860d95e100fcb3e8ef409c0, CI #46098267931: 441/441 regression executions PASS, zero lint, all Tk and email gates PASS, G11 Windows real CLI cp1252 failure across Python 3.10–3.12. [Terminal report](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232414594). A02 candidate only shared CLI encoding boundary and additive subprocess coverage. Canonical main unchanged; acceptance PENDING.
+
+
+---
+
+## Append-only A02-A01 continuation (2026-11-28)
+
+A02 candidate fb5f3f5f1233323084a221efcf54d683fd0a90dc / 29889fca9c56980a33dbd311e2e98cc103e43d0d, CI #46098762863: clean install/import 9/9 PASS, one I001 per job, runtime gates skipped. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232474628). A02-A01 adds only the Ruff-confirmed blank line and approved documentation. Exact Ruff preflight unavailable in isolated agent environment; candidate acceptance pending. Canonical main unchanged.

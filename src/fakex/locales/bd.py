@@ -1,7 +1,7 @@
 """Specialized localization provider for Bangladesh (bn_BD)."""
 
 import re
-from typing import Tuple
+from typing import ClassVar
 
 from fakex.locales.base import BaseLocaleProvider
 from fakex.models import Address, Contact, ProfessionalBio
@@ -10,20 +10,20 @@ from fakex.models import Address, Contact, ProfessionalBio
 class BangladeshLocaleProvider(BaseLocaleProvider):
     """Customized high-accuracy dataset provider for Bangladesh."""
 
-    MALE_FIRST_NAMES = [
+    MALE_FIRST_NAMES: ClassVar[list[str]] = [
         "Tanvir", "Arif", "Rafiqul", "Shakil", "Mahmud", "Sabbir", "Naimur",
         "Farhan", "Rashed", "Mehedi", "Ashik", "Imtiaz", "Fahim", "Zubair", "Tareq"
     ]
-    FEMALE_FIRST_NAMES = [
+    FEMALE_FIRST_NAMES: ClassVar[list[str]] = [
         "Nusrat", "Sadia", "Fatima", "Tanjila", "Mim", "Ayesha", "Samira",
         "Farzana", "Shirin", "Tasnim", "Israt", "Jannatul", "Rukhsana", "Sabrina"
     ]
-    SURNAMES = [
+    SURNAMES: ClassVar[list[str]] = [
         "Ahmed", "Chowdhury", "Rahman", "Hossain", "Islam", "Hasan", "Khan",
         "Sikder", "Akter", "Khanam", "Uddin", "Talukdar", "Bhuiyan"
     ]
 
-    BD_DIVISIONS = [
+    BD_DIVISIONS: ClassVar[list[tuple[str, str, str, str]]] = [
         ("Dhaka", "Dhaka", "1205", "Dhanmondi, Road #7"),
         ("Dhaka", "Dhaka", "1212", "Gulshan-2, Avenue 4"),
         ("Dhaka", "Dhaka", "1230", "Sector 3, Uttara"),
@@ -37,9 +37,9 @@ class BangladeshLocaleProvider(BaseLocaleProvider):
         ("Rangpur", "Rangpur", "5400", "Jahangir Mor, Kotwali")
     ]
 
-    OPERATOR_PREFIXES = ["017", "013", "018", "019", "014", "015"]
+    OPERATOR_PREFIXES: ClassVar[list[str]] = ["017", "013", "018", "019", "014", "015"]
 
-    def generate_name(self, gender: str) -> Tuple[str, str, str]:
+    def generate_name(self, gender: str) -> tuple[str, str, str]:
         if gender.lower() == "female":
             first = self.rng.choice(self.FEMALE_FIRST_NAMES)
         elif gender.lower() == "male":

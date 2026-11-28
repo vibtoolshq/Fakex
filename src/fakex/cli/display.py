@@ -1,11 +1,45 @@
 """Rich terminal display helpers for Fakex CLI."""
 
-from typing import Sequence
+from collections.abc import Sequence
+from typing import IO, cast
+
 from rich.console import Console
 from rich.table import Table
+
 from fakex.models import Persona
 
-console = Console()
+
+class _EncodingSafeStream:
+    """Escape only characters the underlying text stream cannot encode."""
+
+    def __init__(self, stream: IO[str]):
+        self._stream = stream
+
+    def __getattr__(self, name: str):
+        return getattr(self._stream, name)
+
+    def write(self, text: str) -> int:
+        encoding = self._stream.encoding
+        if encoding:
+            try:
+                text.encode(encoding)
+            except UnicodeEncodeError:
+                text = text.encode(encoding, errors="backslashreplace").decode(encoding)
+        return self._stream.write(text)
+
+
+class _EncodingSafeConsole(Console):
+    """Keep Rich's dynamic stream selection and rendering behavior intact."""
+
+    @Console.file.getter
+    def file(self) -> IO[str]:
+        stream = super().file
+        if not getattr(stream, "encoding", None):
+            return stream
+        return cast(IO[str], _EncodingSafeStream(stream))
+
+
+console = _EncodingSafeConsole()
 
 
 def render_preview_table(personas: Sequence[Persona], title: str = "Generated Personas Preview"):

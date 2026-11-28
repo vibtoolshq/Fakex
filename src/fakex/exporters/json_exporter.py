@@ -1,14 +1,15 @@
 """JSON exporter for persona lists."""
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence, Union
+
 from fakex.models import Persona
 
 
 def export_json(
-    personas: Union[Persona, Sequence[Persona]],
-    file_path: Union[str, Path],
+    personas: Persona | Sequence[Persona],
+    file_path: str | Path,
     indent: int = 2
 ) -> Path:
     """Export sequence or single persona to a formatted JSON file."""

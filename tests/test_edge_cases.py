@@ -13,8 +13,12 @@ Tests all 11 forensic audit fixes and boundary conditions:
 - CLI Boundary Guards: count <= 0, directory output path
 """
 
-from pathlib import Path
+import os
+import subprocess
+import sys
 import zlib
+from pathlib import Path
+
 import pytest
 from faker import Faker
 from typer.testing import CliRunner
@@ -125,7 +129,8 @@ def test_med_04_tilde_expansion_in_photo_fetcher():
     # Clean up created directory
     try:
         fetcher.download_dir.rmdir()
-    except Exception:
+    # Best-effort cleanup only; the original assertion already ran.
+    except Exception:  # noqa: BLE001, S110
         pass
 
 
@@ -159,34 +164,37 @@ def test_phase_04_cli_boundary_checks():
     assert "is an existing directory" in res_dir.output
 
 
-def test_crit_02_gui_error_recovery_helper():
+def test_crit_02_gui_error_recovery_helper(monkeypatch):
     """Verify FakexStudioApp._handle_gui_error re-enables buttons and reports error."""
     import tkinter.messagebox as mb
+
     from fakex.gui import FakexStudioApp
 
     app_instance = FakexStudioApp()
     app_instance.withdraw()
 
-    # Simulate disabled state during worker operation
-    app_instance.btn_generate.config(state="disabled")
-    app_instance.btn_run_batch.config(state="disabled")
-    assert str(app_instance.btn_generate["state"]) == "disabled"
-    assert str(app_instance.btn_run_batch["state"]) == "disabled"
+    try:
+        # Simulate disabled state during worker operation
+        app_instance.btn_generate.config(state="disabled")
+        app_instance.btn_run_batch.config(state="disabled")
+        assert str(app_instance.btn_generate["state"]) == "disabled"
+        assert str(app_instance.btn_run_batch["state"]) == "disabled"
 
-    # Mock showerror to prevent modal dialog popup in test
-    called_errors = []
-    mb.showerror = lambda title, msg: called_errors.append((title, msg))
+        # Mock showerror to prevent modal dialog popup in test
+        called_errors = []
+        monkeypatch.setattr(mb, "showerror", lambda title, msg: called_errors.append((title, msg)))
 
-    # Invoke error handler
-    app_instance._handle_gui_error("Simulated worker exception", "Unit Test Error")
+        # Invoke error handler
+        app_instance._handle_gui_error("Simulated worker exception", "Unit Test Error")
 
-    # Assert recovery
-    assert str(app_instance.btn_generate["state"]) == "normal"
-    assert str(app_instance.btn_run_batch["state"]) == "normal"
-    assert len(called_errors) == 1
-    assert "Simulated worker exception" in called_errors[0][1]
+        # Assert recovery
+        assert str(app_instance.btn_generate["state"]) == "normal"
+        assert str(app_instance.btn_run_batch["state"]) == "normal"
+        assert len(called_errors) == 1
+        assert "Simulated worker exception" in called_errors[0][1]
 
-    app_instance.destroy()
+    finally:
+        app_instance.destroy()
 
 
 def test_cli_version_and_help_flags():
@@ -229,7 +237,8 @@ def test_gui_cross_platform_opener(tmp_path: Path):
     # Call _open_file - should not crash regardless of OS platform
     try:
         app_instance._open_file(test_file)
-    except Exception as exc:
+    # Any exception from the opener must fail the regression test.
+    except Exception as exc:  # noqa: BLE001
         pytest.fail(f"_open_file crashed unexpectedly on host platform: {exc}")
     finally:
         app_instance.destroy()
@@ -284,16 +293,17 @@ def test_gui_crop_circle_controls_exist():
         app_instance.destroy()
 
 
-def test_gui_quick_export_warning_when_no_persona():
+def test_gui_quick_export_warning_when_no_persona(monkeypatch):
     """Verify DEF-07: Warning dialog is surfaced when quick export is invoked with no persona."""
     import tkinter.messagebox as mb
+
     from fakex.gui import FakexStudioApp
 
     app_instance = FakexStudioApp()
     app_instance.withdraw()
 
     warnings = []
-    mb.showwarning = lambda title, msg: warnings.append((title, msg))
+    monkeypatch.setattr(mb, "showwarning", lambda title, msg: warnings.append((title, msg)))
 
     try:
         app_instance.current_persona = None
@@ -331,3 +341,45 @@ def test_pyproject_clean_packaging_dependencies():
     assert pyproject_file.exists()
     content = pyproject_file.read_text(encoding="utf-8")
     assert "mimesis" not in content
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "utf-8"])
+def test_real_cli_output_encoding(encoding: str, tmp_path: Path):
+    """Exercise real CLI processes with strict legacy and Unicode output pipes."""
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = f"{encoding}:strict"
+    env["PYTHONUTF8"] = "0"
+    env["PYTHONLEGACYWINDOWSSTDIO"] = "1"
+
+    version = subprocess.run(
+        [sys.executable, "-m", "fakex", "version"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    assert version.returncode == 0, version.stderr
+    version_output = version.stdout.decode(encoding)
+    assert "Fakex" in version_output
+    assert "0.2.1" in version_output
+
+    generated = subprocess.run(
+        [sys.executable, "-m", "fakex", "generate", "-c", "1", "--no-preview", "--seed", "42"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    assert generated.returncode == 0, generated.stderr
+    generated_output = generated.stdout.decode(encoding)
+    assert "Successfully generated 1 persona(s)." in generated_output
+    assert b"UnicodeEncodeError" not in version.stderr + generated.stderr
+
+    if encoding == "utf-8":
+        assert "🎭⚡" in version_output
+        assert "✔" in generated_output
+    else:
+        assert r"\U0001f3ad\u26a1" in version_output
+        assert r"\u2714" in generated_output

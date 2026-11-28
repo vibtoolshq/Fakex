@@ -5,13 +5,14 @@ refined color palette, and zero-freeze asynchronous background processing.
 """
 
 import asyncio
-from datetime import datetime
-from pathlib import Path
 import threading
 import time
 import tkinter as tk
+from datetime import datetime
+from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
+from typing import ClassVar
 
 try:
     from PIL import Image, ImageTk
@@ -70,7 +71,7 @@ def make_flat_btn(
 class FakexStudioApp(tk.Tk):
     """Production-grade Compact GUI Application for Fakex."""
 
-    LOCALES = [
+    LOCALES: ClassVar[list[tuple[str, str]]] = [
         ("bn_BD", "Bangladesh (bn_BD)"),
         ("en_US", "United States (en_US)"),
         ("hi_IN", "India (hi_IN)"),
@@ -81,7 +82,7 @@ class FakexStudioApp(tk.Tk):
         ("fr_FR", "France (fr_FR)"),
     ]
 
-    PHOTO_PROVIDERS = [
+    PHOTO_PROVIDERS: ClassVar[list[tuple[str, str]]] = [
         ("real", "Studio Portrait (HD 800x800)"),
         ("ai", "AI Face (1024x1024)"),
         ("pravatar", "Pravatar Portrait (800x800)"),
@@ -121,7 +122,8 @@ class FakexStudioApp(tk.Tk):
         style = ttk.Style(self)
         try:
             style.theme_use("clam")
-        except Exception:
+        # Theme selection is optional; retain Tk's native fallback.
+        except Exception:  # noqa: BLE001, S110
             pass
 
         # Color Palette
@@ -950,21 +952,22 @@ class FakexStudioApp(tk.Tk):
                 # Pre-process image thumbnail in WORKER THREAD to eliminate UI freeze
                 pil_thumb = None
                 meta_str = ""
-                if persona.photo and persona.photo.local_path and persona.photo.local_path.exists():
-                    if PIL_AVAILABLE:
-                        try:
-                            pil_img = Image.open(persona.photo.local_path)
-                            w, h = pil_img.size
-                            sz_kb = persona.photo.local_path.stat().st_size / 1024.0
-                            meta_str = f"HD {w}x{h} • {sz_kb:.0f} KB"
-                            pil_thumb = pil_img.resize((104, 104), Image.Resampling.LANCZOS)
-                        except Exception:
-                            meta_str = "Corrupted"
-                            pil_thumb = None
+                if persona.photo and persona.photo.local_path and persona.photo.local_path.exists() and PIL_AVAILABLE:
+                    try:
+                        pil_img = Image.open(persona.photo.local_path)
+                        w, h = pil_img.size
+                        sz_kb = persona.photo.local_path.stat().st_size / 1024.0
+                        meta_str = f"HD {w}x{h} • {sz_kb:.0f} KB"
+                        pil_thumb = pil_img.resize((104, 104), Image.Resampling.LANCZOS)
+                    # A thumbnail decode failure must retain the existing corrupted-image placeholder.
+                    except Exception:  # noqa: BLE001
+                        meta_str = "Corrupted"
+                        pil_thumb = None
 
                 elapsed = time.perf_counter() - start_time
                 self.after(0, lambda: self._update_single_persona_ui(persona, elapsed, pil_thumb, meta_str))
-            except Exception as exc:
+            # The worker boundary routes every generation failure to GUI recovery.
+            except Exception as exc:  # noqa: BLE001
                 self.after(0, lambda err=str(exc): self._handle_gui_error(err, "Single Generation Failed"))
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1009,7 +1012,8 @@ class FakexStudioApp(tk.Tk):
                 self.lbl_photo.config(image=self.photo_image_tk, text="")
                 self.lbl_photo_meta.config(text=meta_str)
                 self.btn_open_full_photo.config(state="normal")
-            except Exception:
+            # Tk image rendering is optional; retain the text placeholder on failure.
+            except Exception:  # noqa: BLE001
                 self.lbl_photo.config(image="", text="👤\nLoaded")
                 self.lbl_photo_meta.config(text=meta_str)
         else:
@@ -1033,17 +1037,17 @@ class FakexStudioApp(tk.Tk):
         self.current_persona = persona
         pil_thumb = None
         meta_str = ""
-        if persona.photo and persona.photo.local_path and persona.photo.local_path.exists():
-            if PIL_AVAILABLE:
-                try:
-                    pil_img = Image.open(persona.photo.local_path)
-                    w, h = pil_img.size
-                    sz_kb = persona.photo.local_path.stat().st_size / 1024.0
-                    meta_str = f"HD {w}x{h} • {sz_kb:.0f} KB"
-                    pil_thumb = pil_img.resize((104, 104), Image.Resampling.LANCZOS)
-                except Exception:
-                    meta_str = "Corrupted"
-                    pil_thumb = None
+        if persona.photo and persona.photo.local_path and persona.photo.local_path.exists() and PIL_AVAILABLE:
+            try:
+                pil_img = Image.open(persona.photo.local_path)
+                w, h = pil_img.size
+                sz_kb = persona.photo.local_path.stat().st_size / 1024.0
+                meta_str = f"HD {w}x{h} • {sz_kb:.0f} KB"
+                pil_thumb = pil_img.resize((104, 104), Image.Resampling.LANCZOS)
+            # Selected-photo preview failures must retain the corrupted-image placeholder.
+            except Exception:  # noqa: BLE001
+                meta_str = "Corrupted"
+                pil_thumb = None
 
         self._update_single_persona_ui(persona, elapsed=0.0, pil_thumb=pil_thumb, meta_str=meta_str)
         self.lbl_status.config(text="✔ Persona loaded from batch selection", fg="#22c55e")
@@ -1067,11 +1071,13 @@ class FakexStudioApp(tk.Tk):
                 subprocess.run(["open", str(path_obj)], check=False)
             else:
                 subprocess.run(["xdg-open", str(path_obj)], check=False)
-        except Exception:
+        # OS launch failures must still try the existing browser fallback.
+        except Exception:  # noqa: BLE001
             try:
                 import webbrowser
                 webbrowser.open(path_obj.as_uri())
-            except Exception:
+            # An unavailable fallback viewer must not crash the GUI.
+            except Exception:  # noqa: BLE001, S110
                 pass
 
     def _open_hd_photo(self):
@@ -1166,7 +1172,8 @@ class FakexStudioApp(tk.Tk):
 
                 elapsed = time.perf_counter() - start_time
                 self.after(0, lambda: self._update_batch_ui(batch, elapsed))
-            except Exception as exc:
+            # The batch worker boundary routes every failure to GUI recovery.
+            except Exception as exc:  # noqa: BLE001
                 self.after(0, lambda err=str(exc): self._handle_gui_error(err, "Batch Generation Failed"))
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1211,7 +1218,8 @@ class FakexStudioApp(tk.Tk):
                 batch_json_str = json.dumps(batch_data, indent=2, ensure_ascii=False)
                 self.text_json.delete("1.0", tk.END)
                 self.text_json.insert(tk.END, batch_json_str)
-            except Exception:
+            # Optional batch JSON display must not invalidate the generated batch.
+            except Exception:  # noqa: BLE001, S110
                 pass
 
     def _on_tree_row_select(self, event=None):
@@ -1230,7 +1238,8 @@ class FakexStudioApp(tk.Tk):
                 json_str = persona.model_dump_json(indent=2)
                 self.text_json.delete("1.0", tk.END)
                 self.text_json.insert(tk.END, json_str)
-        except Exception:
+        # Stale or invalid tree selections must not crash the event callback.
+        except Exception:  # noqa: BLE001, S110
             pass
 
     def _on_tree_row_double_click(self, event=None):
@@ -1249,7 +1258,8 @@ class FakexStudioApp(tk.Tk):
                     self._open_file(persona.photo.local_path)
                 else:
                     self.notebook.select(0)
-        except Exception:
+        # Optional double-click navigation must not crash the event callback.
+        except Exception:  # noqa: BLE001, S110
             pass
 
     # -------------------------------------------------------------

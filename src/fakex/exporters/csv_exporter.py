@@ -1,14 +1,15 @@
 """CSV exporter for flattened persona data."""
 
 import csv
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence, Union
+
 from fakex.models import Persona
 
 
 def export_csv(
-    personas: Union[Persona, Sequence[Persona]],
-    file_path: Union[str, Path]
+    personas: Persona | Sequence[Persona],
+    file_path: str | Path
 ) -> Path:
     """Export sequence or single persona to a flat CSV file."""
     path = Path(file_path).resolve()

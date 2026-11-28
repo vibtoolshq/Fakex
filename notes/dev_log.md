@@ -772,3 +772,36 @@ This document records the exact chronological history, phase logs, investigation
 - Existing CI run [#46095554201](https://github.com/vibtoolshq/Fakex/actions/runs/46095554201): 9 failed lint jobs, 9 skipped pytest and CLI steps. Representative Ruff 0.17.6 job reported 155 diagnostics. Static test definitions: 48. No fresh test execution or production acceptance.
 - Reconciled historical completion claims and recorded BL-01–BL-10 in [baseline_freeze.md](baseline_freeze.md). Current state: FROZEN / RED / RELEASE NO-GO. Proposed next phase CI-RECOVERY-01 awaits exact scope approval.
 - No application fix, new tag, release, deployment, GitLab write or new CI dispatch. Docs-only commit skips CI; original run retained.
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01 candidate implementation (acceptance pending)
+
+- Scope recorded before code in notes/current_plan.md on isolated fix/ci-recovery-01. Main remains 68f0c06723f917d5956111a843546139b5dc171d. Original CI #46095554201: identical 155 diagnostics / 15 rules on 9 jobs, 83 reported fixable and one unsafe option; no pytest or CLI execution. No historical configuration drift proven.
+- Candidate: diagnostic-specific import ordering, Python 3.10-compatible typing, class shared-data annotations, equivalent condition/magic-byte simplification and docstring-only no-op removal. Preserve broad fallback/GUI recovery, Typer option metadata and test failure behavior through individually justified inline rule exceptions; no global suppression or unsafe bulk fix. Keep observed Ruff 0.17.6 and Python 3.10 target. Original launcher unused E402 noqa removed per original log.
+- BL-02 candidate declares Pydantic email extra while keeping EmailStr. A clean isolated original checkout probe within the one approved PR CI run must confirm the missing email validation dependency, import/collection failure and original lint signature. If reproduction fails, phase is blocked; no claim of fix acceptance.
+- BL-03: real Tk preflight, Linux Xvfb, Windows/macOS native Tk; original two dialog mocks isolated with pytest monkeypatch and guaranteed cleanup of the first affected root. Original 48 tests/assertions preserved; add one valid/invalid email test. CI AST and executed JUnit gates enforce original inventory and zero skipped mandatory tests. No personal-PC app tests/builds; sandbox cannot resolve GitHub; remote backup used only for Git/ref read.
+- Validation: one PR-triggered run only; results PENDING. No main merge, GitLab write, tag, deployment, release or post-CI source patch authorized. BL-04–10 deferred.
+
+Typer-decorated Optional annotations retain their original typing form with narrowly justified UP045 exceptions to preserve compatibility with the declared Typer >=0.9 range; local annotations can use PEP 604. No dependency lower-bound increase.
+
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01-A01 (candidate; acceptance pending)
+
+Previous CI #46097786256: original BL-01–03 reproduction PASS; clean install/pip check/import 9/9 PASS; one I001 per job in src/fakex/cli/app.py:3:1, actual Rich import line exceeds the effective 88-character import layout. Original regression/GUI/CLI gates skipped. Pre-CI static review missed the multiline import. A01 applies exactly the Ruff-proposed parenthesized Rich import, names/order unchanged. No other source or test changes. Single existing PR CI run; terminal evidence to be attached without moving tested head. No merge/release authority.
+
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01-A02 (candidate; acceptance pending)
+
+Previous CI #46098267931: 441/441 regression executions and zero lint, but all three Windows real CLI jobs fail on cp1252 output for emoji and U+2714. Traceback enters Rich legacy Windows renderer and Python cp1252 encoder. The unchanged old shared Console() does not protect its output writes. A separate disposable local sandbox with installed Rich 15.0.0 and Python 3.13 reproduced UnicodeEncodeError using strict cp1252 redirected subprocess output; minimal wrapper probe passed cp1252 and UTF-8, preserving representable accented text/bullet, Unicode output in UTF-8, progress and preview rendering. It is not the exact full repository/runtime test; Windows evidence remains the previous CI raw logs. Candidate shared Console.file getter preserves Rich's dynamically selected destination, wraps only streams reporting encoding, delegates stream capabilities, preflights text before write and escapes only unencodable characters with backslashreplace; no stdout/env mutation or swallowed I/O errors. App.py unchanged. Additive real python -m fakex subprocess regression exercises version and generation with strict cp1252 and UTF-8 pipes, checking actual status and symbols/escapes. Existing tests preserved. Single PR CI acceptance pending; STOP on failure, no merge/release authority.
+
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01-A02-A01 (acceptance pending)
+
+Prior CI #46098762863 failed all nine jobs at the same I001 diagnostic in display.py:3:1. Ruff requested exactly one extra blank line before _EncodingSafeStream. Scope recorded before the edit; exact reverse replacement reproduces the prior source. No runtime logic or tests changed. Isolated agent preflight: Ruff executable/module unavailable and package index query returned no matching distribution; exact Ruff preflight NOT RUN. One existing PR CI required; stop on failure. Historical A01 evidence preserved, not reused as current acceptance.

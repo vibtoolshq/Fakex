@@ -590,19 +590,29 @@ This log provides the formal milestone record of every architectural and code ch
 - `pytest tests/ -v` → **48/48 PASSED in 4.98s (100% green)**
 - Scope Lock check → **Zero files touched outside build artifacts and tracking logs**
 
+---
+
+## CI-RECOVERY-01 — scoped candidate (2026-11-28)
+
+BL-01 lint, BL-02 email dependency, BL-03 GUI test environment/isolation only. Existing SDK, CLI, GUI, locales, photo behavior, exporters, version 0.2.1 and original assertions preserved by design. Candidate acceptance PENDING one nine-job CI; no main merge or release. BL-04–10 remain outside scope.
 
 
+---
+
+## CI-RECOVERY-01-A01 — final Rich import formatting (2026-11-28)
+
+Previous candidate CI #46097786256 failed solely at remaining I001 on all nine jobs. A01 exact parenthesized Rich import formatting only; prior source/tests/workflow preserved. Acceptance PENDING actual 9-job CI; canonical main and release state unchanged.
 
 
+---
+
+## CI-RECOVERY-01-A02 — Windows CLI encoding compatibility (2026-11-28)
+
+A01 verified BL-01–03 with 441/441 executed regressions but failed Windows CLI smoke at cp1252. A02 adds a narrow shared Rich console write boundary that escapes only unrepresentable characters, plus two real subprocess encoding regression cases. No workflow, dependency or existing test changes. Actual nine-job acceptance pending. No merge or release.
 
 
+---
 
+## CI-RECOVERY-01-A02-A01 — final formatting closure (2026-11-28)
 
-
-
-
-
-
-
-
-
+Prior CI #46098762863 blocked at I001; add exactly one blank line before _EncodingSafeStream. All prior A02 behavior and test cases preserved. Exact Ruff preflight unavailable; matrix acceptance pending. No main merge or release.

@@ -1,6 +1,7 @@
 """Asynchronous and synchronous high-definition photo downloaders."""
 
 from pathlib import Path
+
 import httpx
 
 from fakex.models import PhotoDetails
@@ -17,10 +18,8 @@ def is_valid_image(content: bytes) -> bool:
     if len(content) < 200:
         return False
     return (
-        content.startswith(b"\xff\xd8\xff")  # JPEG
-        or content.startswith(b"\x89PNG\r\n\x1a\n")  # PNG
+        content.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF8"))  # JPEG, PNG, GIF
         or (content.startswith(b"RIFF") and b"WEBP" in content[:12])  # WebP
-        or content.startswith(b"GIF8")  # GIF
         or (len(content) >= 12 and content[4:8] == b"ftyp" and b"avif" in content[8:24])  # AVIF
     )
 
@@ -84,7 +83,8 @@ class PhotoFetcher:
                         url=candidate_url,
                         local_path=file_path.resolve(),
                     )
-            except Exception:
+            # Preserve provider fallback on any candidate download or write failure.
+            except Exception:  # noqa: BLE001, S112
                 continue
 
         return PhotoDetails(provider=provider, url=candidates[0], local_path=None)
@@ -114,9 +114,11 @@ class PhotoFetcher:
                                 url=candidate_url,
                                 local_path=file_path.resolve(),
                             )
-                    except Exception:
+                    # Preserve provider fallback on any candidate download or write failure.
+                    except Exception:  # noqa: BLE001, S112
                         continue
-        except Exception:
+        # A client-level failure still returns the existing unavailable-photo result.
+        except Exception:  # noqa: BLE001, S110
             pass
 
         return PhotoDetails(provider=provider, url=candidates[0], local_path=None)

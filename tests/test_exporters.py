@@ -1,7 +1,8 @@
 """Tests for file exporters (JSON, CSV, and SQLite)."""
 
-from pathlib import Path
 import sqlite3
+from pathlib import Path
+
 from typer.testing import CliRunner
 
 from fakex.cli.app import app

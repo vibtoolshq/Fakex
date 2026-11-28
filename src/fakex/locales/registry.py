@@ -1,8 +1,9 @@
 """Generic provider backed by standard Faker and locale registry."""
 
-import re
-from typing import Dict, List, Optional, Tuple, Type
 import random
+import re
+from typing import ClassVar
+
 from faker import Faker
 
 from fakex.locales.base import BaseLocaleProvider
@@ -15,7 +16,7 @@ from fakex.models import Address, Contact
 class GenericFakerLocaleProvider(BaseLocaleProvider):
     """Fallback provider using standard Faker datasets."""
 
-    LOCALE_COUNTRY_MAP: Dict[str, str] = {
+    LOCALE_COUNTRY_MAP: ClassVar[dict[str, str]] = {
         "en_US": "United States",
         "en_GB": "United Kingdom",
         "bn_BD": "Bangladesh",
@@ -38,7 +39,7 @@ class GenericFakerLocaleProvider(BaseLocaleProvider):
         "en_AU": "Australia",
     }
 
-    def generate_name(self, gender: str) -> Tuple[str, str, str]:
+    def generate_name(self, gender: str) -> tuple[str, str, str]:
         if gender.lower() == "female":
             first = self.faker.first_name_female()
             last = self.faker.last_name_female()
@@ -88,19 +89,19 @@ class GenericFakerLocaleProvider(BaseLocaleProvider):
 class LocaleRegistry:
     """Registry mapping locale codes to provider classes."""
 
-    _CUSTOM_PROVIDERS: Dict[str, Type[BaseLocaleProvider]] = {
+    _CUSTOM_PROVIDERS: ClassVar[dict[str, type[BaseLocaleProvider]]] = {
         "bn_BD": BangladeshLocaleProvider,
         "hi_IN": IndiaLocaleProvider,
         "en_GB": UKLocaleProvider,
     }
 
     @classmethod
-    def list_supported(cls) -> List[str]:
+    def list_supported(cls) -> list[str]:
         """Return list of officially registered custom locale codes."""
         return list(cls._CUSTOM_PROVIDERS.keys())
 
     @classmethod
-    def register_provider(cls, locale: str, provider_cls: Type[BaseLocaleProvider]) -> None:
+    def register_provider(cls, locale: str, provider_cls: type[BaseLocaleProvider]) -> None:
         """Register or override a locale provider class for a specific locale code."""
         cls._CUSTOM_PROVIDERS[locale] = provider_cls
 
@@ -114,7 +115,7 @@ class LocaleRegistry:
         cls,
         locale: str,
         faker_instance: Faker,
-        rng: Optional[random.Random] = None
+        rng: random.Random | None = None
     ) -> BaseLocaleProvider:
         """Resolve locale provider for the given locale code, propagating isolated RNG."""
         if locale in cls._CUSTOM_PROVIDERS:

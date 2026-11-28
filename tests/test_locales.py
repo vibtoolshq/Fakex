@@ -1,6 +1,7 @@
 """Tests for localized providers (India, Bangladesh, etc.)."""
 
 import pytest
+
 from fakex.async_engine import AsyncFakex
 from fakex.engine import Fakex
 from fakex.locales.gb import UKLocaleProvider
@@ -90,8 +91,8 @@ async def test_async_fakex_uk_batch():
 
 def test_locale_registry_methods():
     """Verify BUG-14: LocaleRegistry.list_supported() and register_provider()."""
-    from fakex.locales.registry import LocaleRegistry
     from fakex.locales.base import BaseLocaleProvider
+    from fakex.locales.registry import LocaleRegistry
 
     supported = LocaleRegistry.list_supported()
     assert "bn_BD" in supported

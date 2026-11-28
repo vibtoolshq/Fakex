@@ -32,3 +32,9 @@ This document provides the exhaustive dependency inventory for `fakex` (`v0.2.1`
 * **Fakex Core License:** MIT License (`Copyright (c) 2026 Vib Tools`).
 * **Permissive Stack:** All direct and transitive runtime dependencies use permissive, OSI-approved open-source licenses (MIT, BSD-3-Clause, HPND, Apache-2.0).
 * **Zero Copyleft Contamination:** Fakex contains zero GPL, AGPL, or restrictive copyleft dependencies. It is 100% safe for integration into proprietary commercial software, SaaS platforms, enterprise test suites, and internal QA infrastructure.
+
+---
+
+## CI-RECOVERY-01 dependency contract (candidate; acceptance pending)
+
+Canonical package metadata declares `pydantic[email]>=2.0.0`: the email extra supplies email-validator for the existing EmailStr model field. Dev lint uses observed `ruff==0.17.6` and py310 target. This is not a full dependency lock or requirements.txt reconciliation (BL-04 deferred).

@@ -51,3 +51,9 @@ Fakex maintains a strict zero-regression policy for edge cases:
 * **Script Transliteration:** Testing that non-ASCII names produce valid ASCII email addresses.
 * **Corrupt Magic Bytes:** Testing that HTML error payloads are rejected as invalid images.
 * **Directory Bounds:** Testing that CLI output errors when pointed at an existing folder.
+
+---
+
+## CI-RECOVERY-01 regression gate (candidate; acceptance pending)
+
+The frozen original suite contains 48 test functions, including five actual Tk tests; one additional Contact email validation test is proposed in this candidate. CI verifies collection, original AST assertions, real Tk initialization, full pytest JUnit outcomes (no skipped original cases), and CLI smoke on Ubuntu/Windows/macOS × Python 3.10/3.11/3.12. Linux uses Xvfb for collection and the full test suite; other platforms use native Tk. No runtime PASS is claimed until terminal logs are inspected.

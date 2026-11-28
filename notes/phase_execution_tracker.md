@@ -233,3 +233,38 @@
   - Frozen release baseline at `v0.2.1` with 48/48 tests passing (100% green).
 - **Test Results:** 48/48 passed (0 Ruff errors)
 - **Scope Integrity:** 100% Preserved (Modified only build artifacts and tracking documentation; 0 source code files touched)
+
+---
+
+## CI-RECOVERY-01 (2026-11-28) — candidate, acceptance PENDING
+
+| Step | Status |
+| --- | --- |
+| S01 approved baseline / scope | DONE |
+| S02–S04 candidate diagnostic / dependency / GUI changes | CANDIDATE PREPARED; runtime reproduction PENDING |
+| S05 exact patch / original test integrity | Candidate static review; CI AST check PENDING |
+| S06 one PR CI | PENDING terminal evidence |
+| S07 final evidence and merge decision | PENDING; separate user approval required |
+
+G01–G15 are not accepted until actual terminal evidence; production NO-GO. Historical stages remain preserved.
+
+
+---
+
+## CI-RECOVERY-01-A01 (2026-11-28) — acceptance pending
+
+Approved narrow continuation from 614778eb02abb958506f77517dfd79c56aff103a / 86366f19f1198250a74b35e51ea0d93395482868. Prior candidate failed G06 on one identical I001 per job; G07–G11 and runtime G12 not executed. Exact Rich import formatting only, existing PR #1, one new CI run; G01–G15 terminal acceptance pending. STOP on any failure; no merge without separate approval.
+
+
+---
+
+## CI-RECOVERY-01-A02 (2026-11-28) — acceptance pending
+
+Prior A01 BL-01–03 candidate recovery PASS, G11 blocked only by Windows cp1252 CLI encoding (CI #46098267931). A02 narrow shared output boundary and additive two-case real subprocess regression; local Rich compatibility probe PASS, actual matrix acceptance pending. Original 49 tests unchanged; expected 51 cases/job. One scoped commit, one PR CI, no main merge or release without separate approval.
+
+
+---
+
+## CI-RECOVERY-01-A02-A01 (2026-11-28) — acceptance pending
+
+Approved continuation from fb5f3f5f1233323084a221efcf54d683fd0a90dc / 29889fca9c56980a33dbd311e2e98cc103e43d0d. CI #46098762863 blocked at G06; all candidate runtime gates skipped. Exact one-blank-line correction, prior logic and 51 test cases preserved. Exact Ruff preflight unavailable; one PR CI pending G01–G15. No merge/release authority.
