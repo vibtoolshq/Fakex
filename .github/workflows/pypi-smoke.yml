@@ -1,0 +1,123 @@
+name: Published PyPI smoke (non-publishing)
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: PyPI 0.2.1 smoke (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    env:
+      EXPECTED_VERSION: "0.2.1"
+      EXPECTED_WHEEL_SHA256: "24e4e7c7fa65d436c330e0c53c4bc5faff16bb32c0e459ff8a5b185b0ccebc58"
+      PIP_CONFIG_FILE: /dev/null
+      PYTHONNOUSERSITE: "1"
+    steps:
+      - name: Require manual dispatch on main
+        run: |
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install exact public PyPI wheel in a fresh environment
+        run: |
+          unset PYTHONPATH PYTHONHOME
+          mkdir -p "$RUNNER_TEMP/fakex-pypi-evidence" "$RUNNER_TEMP/fakex-pypi-work"
+          python -m venv "$RUNNER_TEMP/fakex-pypi-venv"
+          PY="$RUNNER_TEMP/fakex-pypi-venv/bin/python"
+          OUT="$RUNNER_TEMP/fakex-pypi-evidence"
+          cd "$RUNNER_TEMP/fakex-pypi-work"
+          "$PY" -m pip --isolated install --no-cache-dir --index-url https://pypi.org/simple \
+            --only-binary=:all: --report "$OUT/install-report.json" "fakex==$EXPECTED_VERSION"
+          "$PY" -m pip check
+          "$PY" -m pip list --format=freeze > "$OUT/installed-inventory.txt"
+      - name: Verify public distribution identity, SDK and real CLI
+        run: |
+          unset PYTHONPATH PYTHONHOME
+          PY="$RUNNER_TEMP/fakex-pypi-venv/bin/python"
+          cd "$RUNNER_TEMP/fakex-pypi-work"
+          "$PY" - <<'PY'
+          import asyncio
+          import importlib.metadata as metadata
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          out = Path(os.environ["RUNNER_TEMP"]) / "fakex-pypi-evidence"
+          report = json.loads((out / "install-report.json").read_text(encoding="utf-8"))
+          package, = [item for item in report["install"] if item["metadata"]["name"].lower() == "fakex"]
+          assert package["requested"] is True
+          assert package["metadata"]["version"] == os.environ["EXPECTED_VERSION"]
+          assert package["metadata"]["requires_python"] == ">=3.11"
+          download = package["download_info"]
+          url = urlsplit(download["url"])
+          assert url.scheme == "https" and url.hostname == "files.pythonhosted.org"
+          assert url.path.endswith("/fakex-0.2.1-py3-none-any.whl")
+          assert download["archive_info"]["hashes"]["sha256"] == os.environ["EXPECTED_WHEEL_SHA256"]
+
+          import fakex
+          from fakex import AsyncFakex, Fakex, Persona, export_csv, export_json, export_sqlite
+
+          dist = metadata.distribution("fakex")
+          assert dist.version == fakex.__version__ == os.environ["EXPECTED_VERSION"]
+          assert Path(fakex.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
+          assert Path(dist.locate_file("fakex/__init__.py")).resolve() == Path(fakex.__file__).resolve()
+          assert sys.prefix != sys.base_prefix
+          assert all(callable(fn) for fn in (export_csv, export_json, export_sqlite))
+          persona = Fakex(locale="en_US", seed=42).generate_persona(
+              age_range=(22, 38), photo_source="none"
+          )
+          assert isinstance(persona, Persona) and 22 <= persona.age <= 38 and persona.full_name
+          batch = asyncio.run(AsyncFakex(locale="en_US", seed=43).generate_batch(
+              count=2, photo_source="none"
+          ))
+          assert len(batch) == 2 and all(isinstance(p, Persona) for p in batch)
+          assert len({p.id for p in batch}) == 2
+
+          cli = Path(sys.prefix) / "bin" / "fakex"
+          assert cli.is_file()
+          version = subprocess.run([str(cli), "version"], check=True, capture_output=True,
+                                   text=True, timeout=30)
+          assert os.environ["EXPECTED_VERSION"] in version.stdout
+          dest = Path.cwd() / "smoke.json"
+          subprocess.run([str(cli), "generate", "--count", "2", "--locale", "en_US",
+                          "--photo", "none", "--no-preview", "--output", str(dest)],
+                         check=True, capture_output=True, text=True, timeout=30)
+          rows = json.loads(dest.read_text(encoding="utf-8"))
+          assert len(rows) == 2 and all(row["full_name"] and row["id"] for row in rows)
+          assert len({row["id"] for row in rows}) == 2
+          result = {
+              "version": dist.version,
+              "python": sys.version.split()[0],
+              "source": download["url"],
+              "wheel_sha256": download["archive_info"]["hashes"]["sha256"],
+              "workflow_sha": os.environ["GITHUB_SHA"],
+              "installed_identity": "PASS",
+              "sync_sdk": "PASS",
+              "async_sdk": "PASS",
+              "cli_version": "PASS",
+              "cli_json": "PASS",
+          }
+          (out / "smoke-result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+          print("PUBLIC_PYPI_SMOKE_PASS", json.dumps(result), flush=True)
+          PY
+      - name: Preserve non-personal smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fakex-pypi-smoke-py${{ matrix.python-version }}
+          path: ${{ runner.temp }}/fakex-pypi-evidence/
+          if-no-files-found: error
+          retention-days: 30
