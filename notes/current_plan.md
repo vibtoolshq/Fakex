@@ -1,5 +1,16 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **CI-RECOVERY-01-A01 — APPROVED 2026-11-28.** Canonical main `68f0c06723f917d5956111a843546139b5dc171d`; PR #1, `fix/ci-recovery-01`, candidate `614778eb02abb958506f77517dfd79c56aff103a`, tree `86366f19f1198250a74b35e51ea0d93395482868`. Prior CI #46097786256 completed FAILURE: BL-01–03 baseline probes PASS, clean install/pip check/import 9/9 PASS, one I001 remaining per job, downstream acceptance skipped. See [terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232345320).
+
+## A01 exact scope lock
+
+- Only application edit: replace the single-line `from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn` in `src/fakex/cli/app.py` with the exact Ruff-suggested parenthesized multiline import, retaining names/order and all other bytes.
+- Documentation write scope: `notes/current_plan.md`, `notes/dev_log.md`, `notes/phase_execution_tracker.md`, `notes/baseline_freeze.md`, `project/codebase_deep_dive.md`, `project/changelog_and_phases.md`. All other files read-only.
+- Record this scope before source edit; one scoped commit on existing PR #1, one PR-triggered CI run, no extra PR, manual rerun, post-CI source patch, dependency/workflow/test change, main merge, GitLab write, release, tag, publication or deployment. Preserve original 48 tests and additional email test, all CI gates and earlier evidence.
+- G01–G15 require actual zero lint, 9/9 matrix acceptance including original test collection/execution, five Tk tests per job, email validation, CLI and integrity gates. If any fails, preserve exact terminal evidence and STOP; separate approval before any further patch or merge. Canonical main remains unchanged. BL-04–10 deferred.
+
+---
+
 > **CI-RECOVERY-01 — APPROVED 2026-11-28.** Isolated branch `fix/ci-recovery-01`; main `68f0c06723f917d5956111a843546139b5dc171d`, tree `a91af6acda1f6c3f2e49decded932dbe3ff72df3`; original tested application `a96ec40af7dea22258bb974f42e4c4fd00f045d0`. CI #46095554201: nine failures, 155 Ruff diagnostics/job, 48 static original tests. No release authority.
 
 ## CI-RECOVERY-01 exact scope lock (S01–S07)

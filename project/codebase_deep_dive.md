@@ -355,3 +355,10 @@ Exporters support polymorphic inputs accepting either a single `Persona` instanc
 - CI: three OS / three Python matrix; exact PR head checkout, clean venv, pip check and clean import, Ruff settings and lint, real Tk preflight, collection, full pytest/JUnit, original 48 function/assertion AST integrity and execution evidence, CLI checks. Single Ubuntu 3.12 original snapshot probe for lint/import/collection and controlled no-DISPLAY Tk reproduction. Acceptance pending; old test-count statements are historical, not current execution proof.
 
 Typer-decorated Optional annotations retain their original typing form with narrowly justified UP045 exceptions to preserve compatibility with the declared Typer >=0.9 range; local annotations can use PEP 604. No dependency lower-bound increase.
+
+
+---
+
+## CI-RECOVERY-01-A01 CLI formatting delta (2026-11-28)
+
+src/fakex/cli/app.py: the rich.progress import uses parenthesized multiline syntax as requested by Ruff I001. Imported names and order, CLI function signatures/defaults, runtime behavior and all other source remain unchanged. Previous CI #46097786256 verified clean import on all nine jobs but blocked remaining tests at lint. A01 runtime acceptance pending existing PR CI.

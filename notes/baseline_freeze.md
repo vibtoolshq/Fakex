@@ -302,3 +302,10 @@ The initial pre-hardening codebase was formally frozen at version `0.2.0` with *
 ## Append-only CI-RECOVERY-01 candidate note (2026-11-28)
 
 Approved successor candidate on isolated fix/ci-recovery-01, not canonical main. Main baseline, historical GitLab and original failed run remain unchanged. Original raw logs independently inspected across all nine jobs: Ruff 0.17.6, 155 diagnostics each, 27 files, 15 rules (I001 28, UP006 22, RUF012 21, BLE001 20, UP035 19, UP045 14, S110 10, UP007 6, PIE790 4, RUF022 3, B008 2, SIM102 2, S112 2, PIE810 1, RUF100 1). Historical rule/config drift still unproven. Candidate targets only BL-01–03. Actual original failure reproduction and candidate acceptance required within the one approved CI run; status PENDING. No release authorization.
+
+
+---
+
+## Append-only CI-RECOVERY-01-A01 continuation (2026-11-28)
+
+Prior candidate 614778eb02abb958506f77517dfd79c56aff103a / 86366f19f1198250a74b35e51ea0d93395482868 tested by CI #46097786256 (9/9 FAILURE): original 155 diagnostics and missing email-validator / controlled no-display Tk reproduced; candidate 9/9 clean import, one I001 remained; pytest/GUI/CLI not run. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232345320). A01 scope is only exact Rich import formatting plus approved documentation. Canonical main unchanged; A01 acceptance PENDING, release NO-GO.

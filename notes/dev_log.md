@@ -784,3 +784,10 @@ This document records the exact chronological history, phase logs, investigation
 - Validation: one PR-triggered run only; results PENDING. No main merge, GitLab write, tag, deployment, release or post-CI source patch authorized. BL-04–10 deferred.
 
 Typer-decorated Optional annotations retain their original typing form with narrowly justified UP045 exceptions to preserve compatibility with the declared Typer >=0.9 range; local annotations can use PEP 604. No dependency lower-bound increase.
+
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01-A01 (candidate; acceptance pending)
+
+Previous CI #46097786256: original BL-01–03 reproduction PASS; clean install/pip check/import 9/9 PASS; one I001 per job in src/fakex/cli/app.py:3:1, actual Rich import line exceeds the effective 88-character import layout. Original regression/GUI/CLI gates skipped. Pre-CI static review missed the multiline import. A01 applies exactly the Ruff-proposed parenthesized Rich import, names/order unchanged. No other source or test changes. Single existing PR CI run; terminal evidence to be attached without moving tested head. No merge/release authority.

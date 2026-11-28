@@ -595,3 +595,10 @@ This log provides the formal milestone record of every architectural and code ch
 ## CI-RECOVERY-01 — scoped candidate (2026-11-28)
 
 BL-01 lint, BL-02 email dependency, BL-03 GUI test environment/isolation only. Existing SDK, CLI, GUI, locales, photo behavior, exporters, version 0.2.1 and original assertions preserved by design. Candidate acceptance PENDING one nine-job CI; no main merge or release. BL-04–10 remain outside scope.
+
+
+---
+
+## CI-RECOVERY-01-A01 — final Rich import formatting (2026-11-28)
+
+Previous candidate CI #46097786256 failed solely at remaining I001 on all nine jobs. A01 exact parenthesized Rich import formatting only; prior source/tests/workflow preserved. Acceptance PENDING actual 9-job CI; canonical main and release state unchanged.
