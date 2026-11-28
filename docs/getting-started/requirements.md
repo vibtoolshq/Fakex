@@ -12,7 +12,7 @@ Fakex is engineered and strictly typed for modern Python environments. It utiliz
 | :--- | :--- | :--- |
 | **Python 3.12** | **Tier 1 (Recommended)** | Primary development and CI baseline. Fastest execution. |
 | **Python 3.11** | **Tier 1 (Fully Supported)** | Verified across Linux, macOS, and Windows CI matrices. |
-| **Python 3.10** | **Tier 1 (Fully Supported)** | Minimum supported Python version (`requires-python = ">=3.10"`). |
+| **Python 3.10** | **Retired (EOL)** | Not supported by current package metadata. Historical results retained. |
 | **Python <= 3.9**| **Unsupported** | Unsupported due to missing Pydantic v2 modern union syntax and standard library features. |
 
 ---
@@ -41,7 +41,8 @@ All dependencies are defined in `pyproject.toml` and are automatically resolved 
 | **`httpx`** | `>=0.24.0` | High-performance asynchronous and synchronous HTTP client for fetching HD profile portraits. |
 | **`typer`** | `>=0.9.0` | Modern, type-safe command-line interface engine powering the `fakex` CLI. |
 | **`rich`** | `>=13.0.0` | Terminal rendering engine for interactive progress bars, tables, spinners, and formatted output. |
-| **`pillow`** | `>=10.0.0` | Image processing engine for antialiased circular avatar masking (`crop_to_circle`, `--crop-circle`). |
+| **`pillow`** | `>=13.0.0` | Image processing engine for antialiased circular avatar masking (`crop_to_circle`, `--crop-circle`). |
+| **`dnspython`** | `>=2.9.2` | DNS dependency security floor for email validation. |
 
 ---
 
@@ -88,3 +89,8 @@ Canonical package installation includes Pydantic's email extra for EmailStr vali
 ## DEP-01 reproducible development setup
 
 From the repository root in a clean virtual environment, `python -m pip install -r requirements.txt` delegates to the same editable development extra as `python -m pip install -e ".[dev]"`. For the accepted CI-version resolution on Python 3.10–3.12 and Linux/Windows/macOS, use `python -m pip install -c constraints-ci.txt -r requirements.txt` (or `python -m pip install -c constraints-ci.txt -e ".[dev]"`). CI explicitly uses observed pip 26.3 and verifies both paths independently. Public installation from package metadata is not pinned to CI constraints. Constraints are version pins, not an artifact hash lock or build-backend lock; unsupported environments are outside this CI evidence.
+
+
+## Current support contract (2026-11-28)
+
+Python 3.10 reached upstream end of life on 2026-10-01 and is retired from this development/release candidate. Package metadata requires Python >=3.11; the supported qualification matrix is Python 3.11 and 3.12 on Linux, Windows and macOS. Newer runtimes are not qualified by this matrix. Pillow >=13.0.0 and dnspython >=2.9.2 are required; the accepted 3.11/3.12 dependency inventories retain Pillow 13.0.0 and dnspython 2.9.2. Historical 3.10 results and security failures remain in Git/CI evidence, not current support claims. Corrective acceptance is pending; no production release is authorized.

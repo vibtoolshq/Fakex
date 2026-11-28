@@ -75,3 +75,8 @@ If you need guidance or have questions regarding architecture or scope, feel fre
 ## Release gates
 
 Changes must pass canonical regression CI and the non-publishing production qualification checks. Do not publish from a tag push or ordinary PR. Explicit final qualification and separate release approval are required. Repository governance protections are verified as a release gate.
+
+
+## Current support contract (2026-11-28)
+
+Python 3.10 reached upstream end of life on 2026-10-01 and is retired from this development/release candidate. Package metadata requires Python >=3.11; the supported qualification matrix is Python 3.11 and 3.12 on Linux, Windows and macOS. Newer runtimes are not qualified by this matrix. Pillow >=13.0.0 and dnspython >=2.9.2 are required; the accepted 3.11/3.12 dependency inventories retain Pillow 13.0.0 and dnspython 2.9.2. Historical 3.10 results and security failures remain in Git/CI evidence, not current support claims. Corrective acceptance is pending; no production release is authorized.

@@ -54,3 +54,8 @@ Thank you for helping keep Fakex and the open-source developer ecosystem safe!
 ## Qualification boundary
 
 Release acceptance requires audited installed dependencies, constrained builds, original regression coverage, and qualified artifact provenance. Historical intermittent Windows Tcl/Tk initialization failures have an accepted residual risk with underlying cause unknown; independent qualification passed. Report any new reproducible failures through the disclosure process.
+
+
+## Current support contract (2026-11-28)
+
+Python 3.10 reached upstream end of life on 2026-10-01 and is retired from this development/release candidate. Package metadata requires Python >=3.11; the supported qualification matrix is Python 3.11 and 3.12 on Linux, Windows and macOS. Newer runtimes are not qualified by this matrix. Pillow >=13.0.0 and dnspython >=2.9.2 are required; the accepted 3.11/3.12 dependency inventories retain Pillow 13.0.0 and dnspython 2.9.2. Historical 3.10 results and security failures remain in Git/CI evidence, not current support claims. Corrective acceptance is pending; no production release is authorized.

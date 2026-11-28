@@ -9,7 +9,7 @@ Welcome to the **Fakex Developer Onboarding & Getting Started Guide**. Fakex is 
 The Getting Started suite is divided into focused technical guides to get you from zero to executing your first synthetic data pipeline:
 
 1. [System Requirements](requirements.md)
-   - Runtime dependencies, supported Python versions (`>=3.10`), operating system support, and optional dependency extras.
+   - Runtime dependencies, supported Python versions (`>=3.11`), operating system support, and optional dependency extras.
 2. [Installation Guide](installation.md)
    - Detailed instructions for installing Fakex using `pip`, `pipx`, `poetry`, `uv`, editable local development checkouts, and wheel verification.
 3. [Quickstart Guide](quickstart.md)

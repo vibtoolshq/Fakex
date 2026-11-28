@@ -4,7 +4,7 @@ Fakex uses SemVer. The package metadata and package version must match. Current 
 
 ## Qualification (non-publishing)
 
-The production-qualification workflow runs on PRs and main pushes. It builds a wheel and source distribution with constrained build tools, verifies source bytes and metadata, checks artifacts with Twine, records SHA-256 and Git identity, installs both packages in fresh Windows/Linux/macOS Python 3.10–3.12 environments, and audits actual dependency inventories. Provider availability is checked separately. Original CI still runs all regression tests. No publication secrets or write permissions are used.
+The production-qualification workflow runs on PRs and main pushes. It builds a wheel and source distribution with constrained build tools, verifies source bytes and metadata, checks artifacts with Twine, records SHA-256 and Git identity, installs both packages in fresh Windows/Linux/macOS Python 3.11–3.12 environments, and audits actual dependency inventories. Provider availability is checked separately. Original CI still runs all regression tests. No publication secrets or write permissions are used.
 
 For formal final qualification, dispatch the workflow on main with the exact accepted SHA. Record the completed run and artifact evidence. A failure or missing mandatory gate prevents release.
 
