@@ -362,3 +362,10 @@ Typer-decorated Optional annotations retain their original typing form with narr
 ## CI-RECOVERY-01-A01 CLI formatting delta (2026-11-28)
 
 src/fakex/cli/app.py: the rich.progress import uses parenthesized multiline syntax as requested by Ruff I001. Imported names and order, CLI function signatures/defaults, runtime behavior and all other source remain unchanged. Previous CI #46097786256 verified clean import on all nine jobs but blocked remaining tests at lint. A01 runtime acceptance pending existing PR CI.
+
+
+---
+
+## CI-RECOVERY-01-A02 output boundary (2026-11-28)
+
+In src/fakex/cli/display.py, _EncodingSafeConsole retains the inherited Console.file setter and uses the inherited getter to select the active Rich output stream. _EncodingSafeStream delegates attributes such as encoding, isatty, fileno and flush. write() preflights text with the declared stream encoding; only on UnicodeEncodeError does it encode with backslashreplace and decode back to safe text before actual write. This preserves existing valid Unicode on capable streams, preserves representable characters and avoids partial-write retries, global encoding changes or altered rendering styles. Original application command bodies, public options and all non-output behavior unchanged. Real subprocess regression uses strict cp1252 and UTF-8 child output pipes to exercise version/generation. Local Rich 15.0.0 compatibility probe passed; actual matrix acceptance pending.

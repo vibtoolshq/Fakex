@@ -791,3 +791,10 @@ Typer-decorated Optional annotations retain their original typing form with narr
 ## 2026-11-28 — CI-RECOVERY-01-A01 (candidate; acceptance pending)
 
 Previous CI #46097786256: original BL-01–03 reproduction PASS; clean install/pip check/import 9/9 PASS; one I001 per job in src/fakex/cli/app.py:3:1, actual Rich import line exceeds the effective 88-character import layout. Original regression/GUI/CLI gates skipped. Pre-CI static review missed the multiline import. A01 applies exactly the Ruff-proposed parenthesized Rich import, names/order unchanged. No other source or test changes. Single existing PR CI run; terminal evidence to be attached without moving tested head. No merge/release authority.
+
+
+---
+
+## 2026-11-28 — CI-RECOVERY-01-A02 (candidate; acceptance pending)
+
+Previous CI #46098267931: 441/441 regression executions and zero lint, but all three Windows real CLI jobs fail on cp1252 output for emoji and U+2714. Traceback enters Rich legacy Windows renderer and Python cp1252 encoder. The unchanged old shared Console() does not protect its output writes. A separate disposable local sandbox with installed Rich 15.0.0 and Python 3.13 reproduced UnicodeEncodeError using strict cp1252 redirected subprocess output; minimal wrapper probe passed cp1252 and UTF-8, preserving representable accented text/bullet, Unicode output in UTF-8, progress and preview rendering. It is not the exact full repository/runtime test; Windows evidence remains the previous CI raw logs. Candidate shared Console.file getter preserves Rich's dynamically selected destination, wraps only streams reporting encoding, delegates stream capabilities, preflights text before write and escapes only unencodable characters with backslashreplace; no stdout/env mutation or swallowed I/O errors. App.py unchanged. Additive real python -m fakex subprocess regression exercises version and generation with strict cp1252 and UTF-8 pipes, checking actual status and symbols/escapes. Existing tests preserved. Single PR CI acceptance pending; STOP on failure, no merge/release authority.

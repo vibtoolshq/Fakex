@@ -602,3 +602,10 @@ BL-01 lint, BL-02 email dependency, BL-03 GUI test environment/isolation only. E
 ## CI-RECOVERY-01-A01 — final Rich import formatting (2026-11-28)
 
 Previous candidate CI #46097786256 failed solely at remaining I001 on all nine jobs. A01 exact parenthesized Rich import formatting only; prior source/tests/workflow preserved. Acceptance PENDING actual 9-job CI; canonical main and release state unchanged.
+
+
+---
+
+## CI-RECOVERY-01-A02 — Windows CLI encoding compatibility (2026-11-28)
+
+A01 verified BL-01–03 with 441/441 executed regressions but failed Windows CLI smoke at cp1252. A02 adds a narrow shared Rich console write boundary that escapes only unrepresentable characters, plus two real subprocess encoding regression cases. No workflow, dependency or existing test changes. Actual nine-job acceptance pending. No merge or release.

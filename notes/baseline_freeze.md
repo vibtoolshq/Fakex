@@ -309,3 +309,10 @@ Approved successor candidate on isolated fix/ci-recovery-01, not canonical main.
 ## Append-only CI-RECOVERY-01-A01 continuation (2026-11-28)
 
 Prior candidate 614778eb02abb958506f77517dfd79c56aff103a / 86366f19f1198250a74b35e51ea0d93395482868 tested by CI #46097786256 (9/9 FAILURE): original 155 diagnostics and missing email-validator / controlled no-display Tk reproduced; candidate 9/9 clean import, one I001 remained; pytest/GUI/CLI not run. [Terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232345320). A01 scope is only exact Rich import formatting plus approved documentation. Canonical main unchanged; A01 acceptance PENDING, release NO-GO.
+
+
+---
+
+## Append-only A02 continuation (2026-11-28)
+
+A01 tested head 5f2391a4a5076eebf574c41e8857215cdf824270 / 153808e774b2f5556860d95e100fcb3e8ef409c0, CI #46098267931: 441/441 regression executions PASS, zero lint, all Tk and email gates PASS, G11 Windows real CLI cp1252 failure across Python 3.10–3.12. [Terminal report](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232414594). A02 candidate only shared CLI encoding boundary and additive subprocess coverage. Canonical main unchanged; acceptance PENDING.

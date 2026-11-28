@@ -1,5 +1,16 @@
 # Current Implementation Plan & Roadmap (`notes/current_plan.md`)
 
+> **CI-RECOVERY-01-A02 — APPROVED 2026-11-28.** Canonical main `68f0c06723f917d5956111a843546139b5dc171d`; existing PR #1 / fix/ci-recovery-01; candidate `5f2391a4a5076eebf574c41e8857215cdf824270`, tree `153808e774b2f5556860d95e100fcb3e8ef409c0`. Prior CI #46098267931 FAILURE: 441/441 regression executions, zero lint, all GUI checks PASS; three Windows real CLI smoke failures at cp1252 output. [A01 evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232414594).
+
+## A02 exact scope lock
+
+- Application: `src/fakex/cli/display.py` narrow shared Rich output compatibility; `src/fakex/cli/app.py` only minimal integration if necessary. Preserve Unicode, styling and representable text, CLI options, data generation/export behavior; no process-wide encoding or CI-only workaround. Preserve actual stream encoding and errors other than unrepresentable character handling.
+- Additive real subprocess regression only in `tests/test_edge_cases.py`: strict cp1252 and UTF-8 output, actual version/generation commands, original 49 functions/assertions preserved. No workflow/dependency changes.
+- Documentation only: `notes/current_plan.md`, `notes/dev_log.md`, `notes/phase_execution_tracker.md`, `notes/baseline_freeze.md`, `project/codebase_deep_dive.md`, `project/changelog_and_phases.md`. Other paths read-only.
+- Verify previous failure, minimal correction and exact patch; update existing PR with one scoped commit and exactly one new nine-job PR CI. G01–G15 actual acceptance mandatory. No automatic rerun/post-CI source patch, new PR, main merge, GitLab write, version bump, tag, publication, deployment or release. BL-04–10 deferred. STOP on failure, separate merge approval only after success.
+
+---
+
 > **CI-RECOVERY-01-A01 — APPROVED 2026-11-28.** Canonical main `68f0c06723f917d5956111a843546139b5dc171d`; PR #1, `fix/ci-recovery-01`, candidate `614778eb02abb958506f77517dfd79c56aff103a`, tree `86366f19f1198250a74b35e51ea0d93395482868`. Prior CI #46097786256 completed FAILURE: BL-01–03 baseline probes PASS, clean install/pip check/import 9/9 PASS, one I001 remaining per job, downstream acceptance skipped. See [terminal evidence](https://github.com/vibtoolshq/Fakex/pull/1#issuecomment-7232345320).
 
 ## A01 exact scope lock

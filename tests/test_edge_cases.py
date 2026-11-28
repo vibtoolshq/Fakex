@@ -13,6 +13,9 @@ Tests all 11 forensic audit fixes and boundary conditions:
 - CLI Boundary Guards: count <= 0, directory output path
 """
 
+import os
+import subprocess
+import sys
 import zlib
 from pathlib import Path
 
@@ -338,3 +341,45 @@ def test_pyproject_clean_packaging_dependencies():
     assert pyproject_file.exists()
     content = pyproject_file.read_text(encoding="utf-8")
     assert "mimesis" not in content
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "utf-8"])
+def test_real_cli_output_encoding(encoding: str, tmp_path: Path):
+    """Exercise real CLI processes with strict legacy and Unicode output pipes."""
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = f"{encoding}:strict"
+    env["PYTHONUTF8"] = "0"
+    env["PYTHONLEGACYWINDOWSSTDIO"] = "1"
+
+    version = subprocess.run(
+        [sys.executable, "-m", "fakex", "version"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    assert version.returncode == 0, version.stderr
+    version_output = version.stdout.decode(encoding)
+    assert "Fakex" in version_output
+    assert "0.2.1" in version_output
+
+    generated = subprocess.run(
+        [sys.executable, "-m", "fakex", "generate", "-c", "1", "--no-preview", "--seed", "42"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    assert generated.returncode == 0, generated.stderr
+    generated_output = generated.stdout.decode(encoding)
+    assert "Successfully generated 1 persona(s)." in generated_output
+    assert b"UnicodeEncodeError" not in version.stderr + generated.stderr
+
+    if encoding == "utf-8":
+        assert "🎭⚡" in version_output
+        assert "✔" in generated_output
+    else:
+        assert r"\U0001f3ad\u26a1" in version_output
+        assert r"\u2714" in generated_output
