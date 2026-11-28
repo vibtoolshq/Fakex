@@ -376,3 +376,10 @@ In src/fakex/cli/display.py, _EncodingSafeConsole retains the inherited Console.
 ## CI-RECOVERY-01-A02-A01 formatting delta (2026-11-28)
 
 src/fakex/cli/display.py: exactly one blank line added between the import block and _EncodingSafeStream declaration. No executable statement, stream compatibility logic, public contract, test, dependency or workflow changed. Actual encoding and regression acceptance pending the single existing PR CI run.
+
+
+---
+
+## DEP-01 dependency boundary (no application code change)
+
+DEP-01 (2026-11-28): BL-04 only; candidate acceptance PENDING. requirements.txt delegates to editable .[dev]; public pyproject.toml unchanged. constraints-ci.txt captures the accepted CI #46099618052 pip freeze inventory, excluding editable Fakex (checked separately at 0.2.1) and default pip-freeze bootstrap exclusions. Pip 26.3 explicitly pinned as observed; build isolation/backend artifacts are not locked. Four version splits (annotated-doc, dnspython, Pillow, Typer), three Python 3.10-only packages (backports-asyncio-runner, exceptiongroup, tomli), and two Windows-only packages (colorama, tzdata). Exact expected inventory per clean environment: Linux/macOS 31 on 3.10, 28 on 3.11/3.12; Windows 33 on 3.10, 30 on 3.11/3.12. All nine source inventories independently compared to generated markers before CI; no speculative dependency upgrade. Two independent venv installs with -c constraints-ci.txt, canonical -e .[dev] and -r requirements.txt; both pip check, editable import, pip version and exact full pip-freeze package set/version validation. Preserve existing matrix, lint, Tk, tests and CLI gates; old CI-RECOVERY-01 branch-specific evidence conditions unchanged. One PR CI only, 50 test definitions / 51 collected cases, exact source/test/metadata identity. No hash lock, wheel/sdist acceptance, security certification or production release authority.

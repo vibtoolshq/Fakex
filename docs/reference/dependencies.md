@@ -8,7 +8,7 @@ This document provides the exhaustive dependency inventory for `fakex` (`v0.2.1`
 
 | Package | Minimum Version | License | Justification |
 | :--- | :--- | :--- | :--- |
-| **`pydantic`** | `>=2.0.0` | MIT | High-performance schema validation, type safety, and serialization. |
+| **`pydantic[email]`** | `>=2.0.0` | MIT (Pydantic) | Schema validation, serialization and EmailStr support via email-validator. |
 | **`faker`** | `>=19.0.0` | MIT | Underlying synthetic data primitives and fallback internationalization. |
 | **`httpx`** | `>=0.24.0` | BSD-3-Clause | Synchronous and asynchronous HTTP client for HD photo downloading. |
 | **`typer`** | `>=0.9.0` | MIT | Type-driven CLI argument parsing, flags, and help screen generator. |
@@ -23,7 +23,7 @@ This document provides the exhaustive dependency inventory for `fakex` (`v0.2.1`
 | :--- | :--- | :--- | :--- | :--- |
 | **`dev`** | `pytest` | `>=7.0.0` | MIT | Test framework. |
 | **`dev`** | `pytest-asyncio` | `>=0.21.0` | Apache-2.0 | Asynchronous test fixture orchestration. |
-| **`dev`** | `ruff` | `>=0.1.0` | MIT / Apache-2.0 | Ultra-fast linter and code quality auditor. |
+| **`dev`** | `ruff` | `==0.17.6` | MIT / Apache-2.0 | Ultra-fast linter and code quality auditor. |
 
 ---
 
@@ -35,6 +35,13 @@ This document provides the exhaustive dependency inventory for `fakex` (`v0.2.1`
 
 ---
 
-## CI-RECOVERY-01 dependency contract (candidate; acceptance pending)
+## CI-RECOVERY-01 dependency contract (accepted; historical)
 
 Canonical package metadata declares `pydantic[email]>=2.0.0`: the email extra supplies email-validator for the existing EmailStr model field. Dev lint uses observed `ruff==0.17.6` and py310 target. This is not a full dependency lock or requirements.txt reconciliation (BL-04 deferred).
+
+
+---
+
+## DEP-01 development constraints
+
+From the repository root in a clean virtual environment, `python -m pip install -r requirements.txt` delegates to the same editable development extra as `python -m pip install -e ".[dev]"`. For the accepted CI-version resolution on Python 3.10–3.12 and Linux/Windows/macOS, use `python -m pip install -c constraints-ci.txt -r requirements.txt` (or `python -m pip install -c constraints-ci.txt -e ".[dev]"`). CI explicitly uses observed pip 26.3 and verifies both paths independently. Public installation from package metadata is not pinned to CI constraints. Constraints are version pins, not an artifact hash lock or build-backend lock; unsupported environments are outside this CI evidence. Mimesis is not a declared extra. The current phase does not independently audit transitive licenses or certify security; historical license claims are not a new acceptance.

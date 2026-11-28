@@ -37,6 +37,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+            constraints-ci.txt
 
       # Reproduce the frozen failure once, inside the same approved PR run.
       # No candidate package or dependency can leak into this baseline venv.
@@ -131,15 +135,103 @@ jobs:
           PY
 
       - name: Install dependencies
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python - <<'PY'
+          import os
+          import subprocess
+          import sys
+          import venv
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-requirements-venv"
+          assert not root.exists(), root
+          venv.create(root, with_pip=True)
+          alternative = root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          for executable, args in (
+              (sys.executable, ["-e", ".[dev]"]),
+              (str(alternative), ["-r", "requirements.txt"]),
+          ):
+              subprocess.check_call([executable, "-m", "pip", "install", "--upgrade", "pip==26.3"])
+              subprocess.check_call([executable, "-m", "pip", "install", "-c", "constraints-ci.txt", *args])
+          print("DEP01_BOTH_INSTALL_PATHS_PASS")
+          PY
 
       - name: Verify dependency integrity and clean import
         run: |
           python -m pip check
           python -m pip freeze
           python -c "import sys, fakex, email_validator; assert sys.prefix != sys.base_prefix; print('CLEAN_IMPORT_PASS', fakex.__version__)"
+
+      - name: Verify DEP-01 resolved dependency inventories
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          from packaging.requirements import Requirement
+          from packaging.utils import canonicalize_name
+
+          assert sys.version_info[:2] in {(3, 10), (3, 11), (3, 12)}
+          assert sys.platform in {"linux", "win32", "darwin"}
+          expected = {}
+          for line in Path("constraints-ci.txt").read_text(encoding="utf-8").splitlines():
+              if not line.strip() or line.lstrip().startswith("#"):
+                  continue
+              requirement = Requirement(line)
+              if requirement.marker and not requirement.marker.evaluate():
+                  continue
+              name = canonicalize_name(requirement.name)
+              pins = list(requirement.specifier)
+              assert len(pins) == 1 and pins[0].operator == "==", line
+              assert name not in expected, name
+              expected[name] = pins[0].version
+
+          expected_count = 28 + (3 if sys.version_info[:2] == (3, 10) else 0) + (2 if sys.platform == "win32" else 0)
+          assert len(expected) == expected_count, (len(expected), expected_count)
+          root = Path(os.environ["RUNNER_TEMP"]) / "fakex-requirements-venv"
+          alternative = root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+          probe = (
+              "import importlib.metadata as m, json, sys, fakex, email_validator; "
+              "from pathlib import Path; "
+              "assert sys.prefix != sys.base_prefix; "
+              "assert m.version('fakex') == '0.2.1' == fakex.__version__; "
+              "assert m.version('pip') == '26.3'; "
+              "assert Path(fakex.__file__).resolve().is_relative_to(Path.cwd() / 'src'); "
+              "assert json.loads(m.distribution('fakex').read_text('direct_url.json'))['dir_info']['editable']; "
+              "print('DEP01_EDITABLE_IMPORT_PASS', sys.prefix)"
+          )
+          inventories = []
+          for label, executable in (("canonical", sys.executable), ("requirements", str(alternative))):
+              subprocess.check_call([executable, "-m", "pip", "check"])
+              subprocess.check_call([executable, "-c", probe])
+              frozen = subprocess.check_output([executable, "-m", "pip", "freeze"], text=True, encoding="utf-8")
+              actual = {}
+              editable = []
+              for line in frozen.splitlines():
+                  if line.startswith("-e "):
+                      editable.append(line)
+                  elif line and not line.startswith("#"):
+                      name, sep, version = line.partition("==")
+                      assert sep and version, ("unexpected freeze entry", line)
+                      name = canonicalize_name(name)
+                      assert name not in actual, ("duplicate package", name)
+                      actual[name] = version
+              assert len(editable) == 1, (label, editable)
+              print("DEP01_INVENTORY", label, json.dumps(actual, sort_keys=True))
+              missing = sorted(expected.keys() - actual.keys())
+              unexpected = sorted(actual.keys() - expected.keys())
+              changed = {name: (expected[name], actual[name]) for name in expected.keys() & actual.keys() if expected[name] != actual[name]}
+              assert not (missing or unexpected or changed), (label, missing, unexpected, changed)
+              inventories.append(actual)
+              print("DEP01_EXPECTED_INVENTORY_PASS", label, len(actual))
+          assert inventories[0] == inventories[1]
+          print("DEP01_INSTALL_PATH_PARITY_PASS", len(expected))
+          PY
 
       - name: Lint with ruff
         run: |

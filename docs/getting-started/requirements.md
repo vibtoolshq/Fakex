@@ -36,7 +36,7 @@ All dependencies are defined in `pyproject.toml` and are automatically resolved 
 
 | Dependency | Minimum Version | Exact Purpose in Fakex |
 | :--- | :--- | :--- |
-| **`pydantic`** | `>=2.0.0` | Core schema validation, serialization, and type-safety (`Persona`, `Address`, `Contact`, `ProfessionalBio`). |
+| **`pydantic[email]`** | `>=2.0.0` | Core schema validation, serialization, and type-safety (`Persona`, `Address`, `Contact`, `ProfessionalBio`). |
 | **`faker`** | `>=19.0.0` | Base locale provider primitives and fallback synthetic data generation. |
 | **`httpx`** | `>=0.24.0` | High-performance asynchronous and synchronous HTTP client for fetching HD profile portraits. |
 | **`typer`** | `>=0.9.0` | Modern, type-safe command-line interface engine powering the `fakex` CLI. |
@@ -53,20 +53,14 @@ Fakex defines optional extras for specialized development and testing workflows:
 Includes developer tools for local development, test execution, and static code quality auditing:
 * `pytest>=7.0.0`: Primary unit and edge-case testing framework.
 * `pytest-asyncio>=0.21.0`: Async fixture support for testing `AsyncFakex`.
-* `ruff>=0.1.0`: High-speed linter and code quality enforcer.
+* `ruff==0.17.6`: High-speed linter and code quality enforcer.
 
 Install via:
 ```bash
 pip install -e ".[dev]"
 ```
 
-### 2. `mimesis` (Alternative Engine Integration)
-* `mimesis>=11.1.0`: Optional high-speed mock data provider integration.
-
-Install via:
-```bash
-pip install "fakex[mimesis]"
-```
+Mimesis is no longer a declared extra or development dependency.
 
 ---
 
@@ -84,6 +78,13 @@ pip install "fakex[mimesis]"
 
 ---
 
-## CI-RECOVERY-01 requirements clarification (candidate; acceptance pending)
+## CI-RECOVERY-01 requirements clarification (accepted; historical)
 
 Canonical package installation includes Pydantic's email extra for EmailStr validation. The dev extra fixes Ruff to the observed 0.17.6 version, targeting Python 3.10. Actual Tk support must be provided for the selected Python interpreter, not merely a system Tk package. Linux headless GUI tests require Xvfb and xauth; Windows/macOS use native Tk. No version/support-range change.
+
+
+---
+
+## DEP-01 reproducible development setup
+
+From the repository root in a clean virtual environment, `python -m pip install -r requirements.txt` delegates to the same editable development extra as `python -m pip install -e ".[dev]"`. For the accepted CI-version resolution on Python 3.10–3.12 and Linux/Windows/macOS, use `python -m pip install -c constraints-ci.txt -r requirements.txt` (or `python -m pip install -c constraints-ci.txt -e ".[dev]"`). CI explicitly uses observed pip 26.3 and verifies both paths independently. Public installation from package metadata is not pinned to CI constraints. Constraints are version pins, not an artifact hash lock or build-backend lock; unsupported environments are outside this CI evidence.

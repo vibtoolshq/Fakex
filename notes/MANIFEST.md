@@ -30,3 +30,10 @@ This manifest tracks all files and subdirectories located within the `notes/` wo
 ## CI-RECOVERY-01 tracking (2026-11-28)
 
 Existing documents only: current_plan.md records approved scope, dev_log.md records candidate changes and outcome, phase_execution_tracker.md tracks gates, baseline_freeze.md preserves original baseline and append-only recovery evidence. No new notes file. Candidate acceptance PENDING.
+
+
+---
+
+## DEP-01 tracking (2026-11-28)
+
+Existing notes only; current_plan.md records exact approved scope, dev_log.md candidate implementation, phase_execution_tracker.md D01–D15, baseline_freeze.md historical continuation. New root constraints-ci.txt is a dependency constraints file, not a new notes document. Candidate acceptance pending; BASELINE-02 remains canonical.
