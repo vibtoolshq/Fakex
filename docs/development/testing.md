@@ -25,7 +25,7 @@ All tests are located in the `tests/` directory and use `pytest` with `pytest-as
 ```bash
 pytest tests/ -v
 ```
-*Current Baseline: 28/28 tests passing in ~2 seconds.*
+*Accepted BASELINE-02 reference: 51 collected and passed per job (459 executions across nine jobs), zero skipped regression cases.*
 
 ### 2. Run a Targeted Test Module
 ```bash
@@ -54,6 +54,13 @@ Fakex maintains a strict zero-regression policy for edge cases:
 
 ---
 
-## CI-RECOVERY-01 regression gate (candidate; acceptance pending)
+## CI-RECOVERY-01 regression gate (accepted; historical)
 
-The frozen original suite contains 48 test functions, including five actual Tk tests; one additional Contact email validation test is proposed in this candidate. CI verifies collection, original AST assertions, real Tk initialization, full pytest JUnit outcomes (no skipped original cases), and CLI smoke on Ubuntu/Windows/macOS × Python 3.10/3.11/3.12. Linux uses Xvfb for collection and the full test suite; other platforms use native Tk. No runtime PASS is claimed until terminal logs are inspected.
+The frozen original suite contains 48 test functions, including five actual Tk tests; one additional Contact email validation test and one parametrized encoding regression (two cases) are accepted. CI verifies collection, original AST assertions, real Tk initialization, full pytest JUnit outcomes (no skipped original cases), and CLI smoke on Ubuntu/Windows/macOS × Python 3.10/3.11/3.12. Linux uses Xvfb for collection and the full test suite; other platforms use native Tk. PR CI #46099043989 and main CI #46099618052 passed; PR-specific integrity gates ran only in the PR. DEP-01 candidate acceptance is pending.
+
+
+---
+
+## DEP-01 dependency verification
+
+From the repository root in a clean virtual environment, `python -m pip install -r requirements.txt` delegates to the same editable development extra as `python -m pip install -e ".[dev]"`. For the accepted CI-version resolution on Python 3.10–3.12 and Linux/Windows/macOS, use `python -m pip install -c constraints-ci.txt -r requirements.txt` (or `python -m pip install -c constraints-ci.txt -e ".[dev]"`). CI explicitly uses observed pip 26.3 and verifies both paths independently. Public installation from package metadata is not pinned to CI constraints. Constraints are version pins, not an artifact hash lock or build-backend lock; unsupported environments are outside this CI evidence. Existing test source and assertions are unchanged; the candidate must independently execute all 51 cases per matrix job, including five GUI cases, email validation and two encoding cases, plus real CLI smoke.

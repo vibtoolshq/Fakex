@@ -59,10 +59,17 @@ ruff check src/ tests/
 # Verify CLI binary is linked
 fakex version
 ```
-*Expected: 28/28 tests passing, 0 linter errors.*
+*Accepted BASELINE-02 reference: 51 collected/passed per CI job, zero lint diagnostics; actual local results may differ.*
 
 ---
 
-## CI-RECOVERY-01 environment clarification (candidate; acceptance pending)
+## CI-RECOVERY-01 environment clarification (accepted; historical)
 
-Install the canonical editable dev package in an isolated environment. Its Pydantic email extra supports the existing EmailStr fields; Ruff is fixed to 0.17.6 for the observed CI contract. Headless Linux GUI testing needs a Tk-enabled selected interpreter, Xvfb and xauth; native Tk preflight is required on Windows/macOS. The CI workflow defines the proposed verification, not a claim of accepted runtime results.
+Install the canonical editable dev package in an isolated environment. Its Pydantic email extra supports the existing EmailStr fields; Ruff is fixed to 0.17.6 for the observed CI contract. Headless Linux GUI testing needs a Tk-enabled selected interpreter, Xvfb and xauth; native Tk preflight is required on Windows/macOS. Accepted CI #46099618052 passed all nine jobs. DEP-01 candidate results remain pending.
+
+
+---
+
+## DEP-01 install paths
+
+From the repository root in a clean virtual environment, `python -m pip install -r requirements.txt` delegates to the same editable development extra as `python -m pip install -e ".[dev]"`. For the accepted CI-version resolution on Python 3.10–3.12 and Linux/Windows/macOS, use `python -m pip install -c constraints-ci.txt -r requirements.txt` (or `python -m pip install -c constraints-ci.txt -e ".[dev]"`). CI explicitly uses observed pip 26.3 and verifies both paths independently. Public installation from package metadata is not pinned to CI constraints. Constraints are version pins, not an artifact hash lock or build-backend lock; unsupported environments are outside this CI evidence.
